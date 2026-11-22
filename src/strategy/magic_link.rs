@@ -1,13 +1,14 @@
 use async_trait::async_trait;
 use chrono::{DateTime, Duration, Utc};
 use rand::distributions::{Distribution, Uniform};
-use serde::{de::DeserializeOwned, Deserialize, Serialize};
+#[cfg(feature = "redis")]
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::{
-    session::{self, SessionBackend},
-    PREFIX,
-};
+use crate::session::SessionBackend;
+#[cfg(feature = "redis")]
+use crate::{session, PREFIX};
 
 pub struct Config<S: MagicLinkSession, G: MagicLinkGenerator> {
     pub session_backend: S,
@@ -149,6 +150,7 @@ pub struct MagicLinkPayload<D> {
     data: D,
 }
 
+#[cfg(feature = "redis")]
 #[async_trait]
 impl<U> MagicLinkSession for session::redis::Backend<U>
 where
@@ -165,7 +167,7 @@ where
         let mut conn = self.pool.get().await?;
 
         redis::cmd("SET")
-            .arg(format!("{PREFIX}/magic-link/{}", &magic_link.identity_key))
+            .arg(format!("{PREFIX}/magic-link/{}", magic_link.identity_key))
             .arg(
                 serde_json::to_string(&MagicLinkPayload {
                     identity_secret: magic_link.identity_secret.clone(),
@@ -176,7 +178,7 @@ where
             )
             .arg("EXAT")
             .arg(expires_at.timestamp())
-            .query_async(&mut conn)
+            .query_async::<_, ()>(&mut conn)
             .await?;
 
         Ok(())

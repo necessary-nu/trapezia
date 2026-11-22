@@ -5,9 +5,11 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 pub mod memory;
+#[cfg(feature = "redis")]
 pub mod redis;
 
-#[nova::newtype(sqlx, serde, copy)]
+#[cfg_attr(feature = "postgres", nova::newtype(sqlx, serde, copy))]
+#[cfg_attr(not(feature = "postgres"), nova::newtype(serde, copy))]
 pub type PasswordResetId = uuid::Uuid;
 
 impl PasswordResetId {
@@ -42,7 +44,8 @@ pub trait SessionBackend: Send + Sync {
     async fn expire(&self, session: SessionId) -> Result<(), Self::Error>;
 }
 
-#[nova::newtype(sqlx, serde, copy)]
+#[cfg_attr(feature = "postgres", nova::newtype(sqlx, serde, copy))]
+#[cfg_attr(not(feature = "postgres"), nova::newtype(serde, copy))]
 pub type SessionId = uuid::Uuid;
 
 impl SessionId {

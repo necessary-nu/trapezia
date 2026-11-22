@@ -1,10 +1,12 @@
+#[cfg(all(feature = "postgres", feature = "redis"))]
 pub mod postgres_redis;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use secrecy::Secret;
 
-#[nova::newtype(serde, sqlx, copy, new)]
+#[cfg_attr(feature = "postgres", nova::newtype(serde, sqlx, copy, new))]
+#[cfg_attr(not(feature = "postgres"), nova::newtype(serde, copy, new))]
 pub type AppAuthId = uuid::Uuid;
 
 #[derive(Debug)]

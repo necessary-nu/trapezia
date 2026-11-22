@@ -1,3 +1,4 @@
+#[cfg(feature = "postgres")]
 pub(crate) mod postgres;
 
 use async_trait::async_trait;
@@ -8,9 +9,11 @@ use crate::{
     username::{Username, UsernameType},
 };
 
-#[nova::newtype(serde, sqlx, copy, new)]
+#[cfg_attr(feature = "postgres", nova::newtype(serde, sqlx, copy, new))]
+#[cfg_attr(not(feature = "postgres"), nova::newtype(serde, copy, new))]
 pub type UserId = uuid::Uuid;
 
+#[cfg(feature = "postgres")]
 pub type PgUsers<S, U> = postgres::Backend<S, U>;
 
 #[derive(Debug)]

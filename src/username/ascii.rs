@@ -18,8 +18,8 @@ pub enum TryIntoAsciiUsernameError {
     UsernameTooLong,
 }
 
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, sqlx::Type)]
-#[sqlx(transparent)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
+#[cfg_attr(feature = "postgres", derive(sqlx::Type), sqlx(transparent))]
 #[serde(try_from = "String")]
 pub struct AsciiUsername(String);
 
@@ -93,9 +93,7 @@ impl Eq for AsciiUsername {}
 impl PartialOrd for AsciiUsername {
     #[inline]
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        self.0
-            .to_ascii_lowercase()
-            .partial_cmp(&other.0.to_ascii_lowercase())
+        Some(self.cmp(other))
     }
 }
 

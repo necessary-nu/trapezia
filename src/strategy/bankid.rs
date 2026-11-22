@@ -1,129 +1,195 @@
-use async_trait::async_trait;
-use bankid::config::Config;
+//! BankID authentication and signing over the Relying Party API v6.0.
+//!
+//! The strategy keeps no order state of its own. Starting an order returns a [`BankIdOrder`], which
+//! the caller keeps on the server and hands back to compute QR codes, collect and cancel.
+//! `qrStartSecret` must never reach the client; [`BankIdOrder`] keeps it private and out of its
+//! `Debug` output.
+//!
+//! The order rules applied here are BankID's, from the RP API v6.0 OpenAPI document
+//! (<https://developers.bankid.com/assets/openapi/openapi-auth-sign-6.1.11.yaml>, read 2026-11-22):
+//!
+//! - every order asks for the risk indication (`returnRisk`), and a completed order rated `high` is
+//!   refused: such an order "should be blocked or cancelled by you";
+//! - a completed order that was started on the same device with the autostart token is refused when
+//!   the completion's `device.ipAddress` differs from the address the order was started for. BankID
+//!   suggests this comparison for autostarted orders, against session fixation.
+
+use std::net::IpAddr;
+
 use bankid::model::{
-    AuthenticatePayload, AuthenticateResponse, CancelPayload, CollectResponse, SignPayload,
-    SignResponse, UserVisibleDataFormat,
+    AuthenticatePayload, CancelPayload, CollectPayload, CollectResponse, OrderResponse, SignPayload,
 };
 pub use bankid::{
-    client::BankID,
-    client::Error as BankIdError,
-    model::{CollectPayload, CompletionData},
+    client::{BankID, Error as BankIdError, InitError},
+    config::{Config, HeaderName, Identity, Url},
+    model::{
+        App, CardReader, CompletionData, Device, Requirement, Risk, StepUp, StepUpCompletion, User,
+        UserVisibleDataFormat, Web,
+    },
 };
-use chrono::{DateTime, Duration, Utc};
-use serde::de::DeserializeOwned;
+use base64::{engine::general_purpose::STANDARD, Engine};
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::PREFIX;
-
-#[nova::newtype(serde)]
-pub type Pn = String;
-
-use crate::session::SessionBackend;
-
-pub struct BankIdStrategy<S: BankIdSession> {
+pub struct BankIdStrategy {
     client: BankID,
-    session_backend: S,
 }
 
-#[async_trait]
-pub trait BankIdSession: SessionBackend {
-    async fn store_auth_payload(&self, payload: &BankIdAuthPayload) -> Result<(), Self::Error>;
-    async fn auth_payload(&self, order_ref: &str) -> Result<BankIdAuthPayload, Self::Error>;
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct BankIdAuthPayload {
-    pub auto_start_token: String,
+/// The state of one BankID order, held by the caller between calls.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct BankIdOrder {
     pub order_ref: String,
+    pub auto_start_token: String,
     pub qr_start_token: String,
-    pub qr_start_secret: String,
+    qr_start_secret: String,
+    /// When BankID's response to the start of the order was received; the animated QR code counts
+    /// from here.
     pub start_time: DateTime<Utc>,
+    pub end_user_ip: IpAddr,
 }
 
-pub struct AuthError {
-    pub error_code: String,
-    pub details: String,
-}
-
-impl TryFrom<AuthenticateResponse> for BankIdAuthPayload {
-    type Error = AuthError;
-
-    fn try_from(value: AuthenticateResponse) -> Result<Self, Self::Error> {
-        match value {
-            AuthenticateResponse::Success {
-                auto_start_token,
-                order_ref,
-                qr_start_token,
-                qr_start_secret,
-            } => Ok(Self {
-                auto_start_token,
-                order_ref,
-                qr_start_token,
-                qr_start_secret,
-                start_time: Utc::now(),
-            }),
-            AuthenticateResponse::Error {
-                error_code,
-                details,
-            } => Err(AuthError {
-                error_code,
-                details,
-            }),
-        }
+impl std::fmt::Debug for BankIdOrder {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("BankIdOrder")
+            .field("order_ref", &self.order_ref)
+            .field("auto_start_token", &self.auto_start_token)
+            .field("qr_start_token", &self.qr_start_token)
+            .field("qr_start_secret", &"<redacted>")
+            .field("start_time", &self.start_time)
+            .field("end_user_ip", &self.end_user_ip)
+            .finish()
     }
 }
 
-impl TryFrom<SignResponse> for BankIdAuthPayload {
-    type Error = AuthError;
-
-    fn try_from(value: SignResponse) -> Result<Self, Self::Error> {
-        match value {
-            SignResponse::Success {
-                auto_start_token,
-                order_ref,
-                qr_start_token,
-                qr_start_secret,
-            } => Ok(Self {
-                auto_start_token,
-                order_ref,
-                qr_start_token,
-                qr_start_secret,
-                start_time: Utc::now(),
-            }),
-            SignResponse::Error {
-                error_code,
-                details,
-            } => Err(AuthError {
-                error_code,
-                details,
-            }),
+impl BankIdOrder {
+    pub fn new(response: OrderResponse, end_user_ip: IpAddr, start_time: DateTime<Utc>) -> Self {
+        let OrderResponse {
+            order_ref,
+            auto_start_token,
+            qr_start_token,
+            qr_start_secret,
+        } = response;
+        Self {
+            order_ref,
+            auto_start_token,
+            qr_start_token,
+            qr_start_secret,
+            start_time,
+            end_user_ip,
         }
+    }
+
+    /// The animated QR code's content at `now`: `bankid.<qrStartToken>.<time>.<qrAuthCode>`, where
+    /// `qrAuthCode` is HMAC-SHA256 keyed with `qrStartSecret` over the whole seconds since the
+    /// order started. BankID asks that the code is regenerated every second rather than in advance.
+    pub fn qr_data(&self, now: DateTime<Utc>) -> Result<String, Error> {
+        use hmac::{Hmac, Mac};
+        use sha2::Sha256;
+
+        let qr_time = now.signed_duration_since(self.start_time).num_seconds();
+        if qr_time < 0 {
+            return Err(Error::QrCodeTimeDrift);
+        }
+        let qr_time = qr_time.to_string();
+
+        let mut hmac = Hmac::<Sha256>::new_from_slice(self.qr_start_secret.as_bytes())
+            .expect("HMAC takes a key of any length");
+        hmac.update(qr_time.as_bytes());
+        let code = hmac.finalize().into_bytes();
+
+        Ok(format!(
+            "bankid.{}.{qr_time}.{code:064x}",
+            self.qr_start_token
+        ))
     }
 }
 
-#[async_trait]
+/// How the user's BankID app was reached for an order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum StartMode {
+    /// The app was launched on the device the order was started from, with the autostart token.
+    SameDevice,
+    /// The app scanned the animated QR code, typically on another device.
+    QrCode,
+}
+
+/// Optional parts of an order. `user_visible_data` is plain text, encoded by the strategy; a
+/// signing order requires it.
+#[derive(Clone, Debug, Default)]
+pub struct OrderOptions {
+    pub user_visible_data: Option<String>,
+    pub user_visible_data_format: Option<UserVisibleDataFormat>,
+    pub user_non_visible_data: Option<Vec<u8>>,
+    pub requirement: Option<Requirement>,
+    pub return_url: Option<String>,
+    pub app: Option<App>,
+    pub web: Option<Web>,
+}
+
+#[derive(Debug, Clone)]
+pub enum CollectOutcome {
+    /// Collect again in two seconds; `hint_code` tells the user what is happening.
+    Pending { hint_code: String },
+    /// The order failed. This is final: do not collect it again.
+    Failed { hint_code: String },
+    /// The order completed and passed the checks above.
+    Complete(Box<CompletionData>),
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("Could not build the BankID client")]
+    Init(#[from] InitError),
+
+    #[error("An error occurred with BankID: {0}")]
+    BankId(#[from] BankIdError),
+
+    #[error("A signing order needs user visible data")]
+    MissingUserVisibleData,
+
+    #[error("BankID answered collect for a different order")]
+    OrderRefMismatch,
+
+    #[error("BankID rated the order's risk high")]
+    HighRisk,
+
+    #[error("The order was started on this device but completed from another address")]
+    DeviceIpMismatch,
+
+    #[error("Time has drifted, invalidating the QR code.")]
+    QrCodeTimeDrift,
+}
+
+#[cfg(feature = "session")]
+#[async_trait::async_trait]
+pub trait BankIdSession: crate::session::SessionBackend {
+    async fn store_auth_payload(&self, payload: &BankIdOrder) -> Result<(), Self::Error>;
+    async fn auth_payload(&self, order_ref: &str) -> Result<BankIdOrder, Self::Error>;
+}
+
+#[cfg(feature = "redis")]
+#[async_trait::async_trait]
 impl<U> BankIdSession for crate::session::redis::Backend<U>
 where
-    U: Clone + Serialize + DeserializeOwned + Send + Sync,
+    U: Clone + Serialize + serde::de::DeserializeOwned + Send + Sync,
 {
-    async fn store_auth_payload(&self, payload: &BankIdAuthPayload) -> Result<(), Self::Error> {
+    async fn store_auth_payload(&self, payload: &BankIdOrder) -> Result<(), Self::Error> {
         let mut conn = self.pool.get().await?;
-        let start_time = Utc::now();
-        let expires_at = start_time + Duration::seconds(60);
+        let expires_at = Utc::now() + chrono::Duration::seconds(60);
 
         redis::cmd("SET")
-            .arg(format!("{PREFIX}/bankid/{}", &payload.order_ref))
-            .arg(serde_json::to_string(&payload).unwrap())
+            .arg(format!("{}/bankid/{}", crate::PREFIX, payload.order_ref))
+            .arg(serde_json::to_string(&payload)?)
             .arg("EXAT")
             .arg(expires_at.timestamp())
-            .query_async(&mut conn)
+            .query_async::<_, ()>(&mut conn)
             .await?;
         Ok(())
     }
 
-    async fn auth_payload(&self, order_ref: &str) -> Result<BankIdAuthPayload, Self::Error> {
+    async fn auth_payload(&self, order_ref: &str) -> Result<BankIdOrder, Self::Error> {
         let mut conn = self.pool.get().await?;
-        let order_ref_key = format!("{PREFIX}/bankid/{order_ref}");
+        let order_ref_key = format!("{}/bankid/{order_ref}", crate::PREFIX);
         let result: Option<String> = redis::cmd("GET")
             .arg(&order_ref_key)
             .query_async(&mut conn)
@@ -131,211 +197,198 @@ where
         let Some(result) = result else {
             return Err(crate::session::redis::Error::KeyNotFound(order_ref_key));
         };
-        let payload: BankIdAuthPayload = serde_json::from_str(&result)?;
-        Ok(payload)
+        Ok(serde_json::from_str(&result)?)
     }
 }
 
-fn generate_bankid_hmac(payload: &BankIdAuthPayload) -> Result<String, Error> {
-    use hmac::{Hmac, Mac};
-    use sha2::Sha256;
-    type HmacSha256 = Hmac<Sha256>;
-
-    let BankIdAuthPayload {
-        qr_start_token,
-        qr_start_secret,
-        start_time,
-        ..
-    } = payload;
-
-    let qr_time: chrono::Duration = Utc::now().signed_duration_since(*start_time);
-    let qr_time = qr_time.num_seconds();
-    if qr_time < 0 {
-        // TODO: this is problematic and indicates the computer time changed.
-        return Err(Error::QrCodeTimeDrift);
-    }
-    let qr_time = qr_time.to_string();
-
-    let mut hmac = HmacSha256::new_from_slice(qr_start_secret.as_bytes()).unwrap();
-    hmac.update(qr_time.as_bytes());
-    let hmac = hmac.finalize();
-    let hmac = hmac.into_bytes();
-
-    Ok(format!("bankid.{qr_start_token}.{qr_time}.{hmac:064x}"))
-}
-
-#[derive(Debug, thiserror::Error)]
-pub enum Error {
-    #[error("An invalid person number was provider")]
-    InvalidPn,
-
-    #[error("An error occurred with BankID: {0}")]
-    BankId(#[from] bankid::client::Error),
-
-    #[error("Authentication failed")]
-    Failed(String),
-
-    #[error("Authentication timed out")]
-    TimedOut,
-
-    #[error("Hint code is missing")]
-    MissingHintCode,
-
-    #[error("The authentication succeeded but the completion data is missing")]
-    MissingData,
-
-    #[error("No authentication payload found in session store")]
-    NoAuthPayload,
-
-    #[error("Storing payload in session store failed")]
-    StorePayloadFailed,
-
-    #[error("Time has drifted, invalidating the QR code.")]
-    QrCodeTimeDrift,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct StartAuthResponse {
-    pub order_ref: String,
-    pub auto_start_token: String,
-}
-
-#[derive(Debug, serde::Serialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
-pub enum PollCollectResponse {
-    Pending { hint_code: String },
-    Complete { completion_data: CompletionData },
-    Failed { hint_code: String },
-    Error { code: String, details: String },
-}
-
-impl<S> BankIdStrategy<S>
-where
-    S: BankIdSession,
-{
-    pub fn new(session_backend: S, pem_data: &[u8]) -> Result<Self, bankid::error::Error> {
-        let identity = bankid::config::Identity::from_pem(pem_data)?;
-        let config = Config::prod(identity);
-
-        Ok(Self {
-            client: BankID::new(config).unwrap(),
-            session_backend,
-        })
+impl BankIdStrategy {
+    /// Builds the strategy from the RP API endpoint, its trust anchor and the relying party's
+    /// client identity in `config`. [`Config::prod`] and [`Config::test`] hold BankID's published
+    /// environments.
+    pub fn new(config: Config) -> Result<Self, Error> {
+        Ok(Self::from_client(BankID::new(config)?))
     }
 
-    pub async fn start_signing(
-        &self,
-        user_visible_data: &str,
-        non_user_visible_data: &str,
-        ip_addr: std::net::IpAddr,
-    ) -> Result<StartAuthResponse, Error> {
-        use base64::{engine::general_purpose::STANDARD, Engine};
-
-        let user_visible_data = STANDARD.encode(user_visible_data);
-        let non_user_visible_data = STANDARD.encode(non_user_visible_data);
-
-        let payload = SignPayload {
-            end_user_ip: ip_addr.to_string(),
-            user_visible_data,
-            user_non_visible_data: Some(non_user_visible_data),
-            user_visible_data_format: Some(UserVisibleDataFormat::SimpleMarkdownV1),
-            requirement: None,
-        };
-
-        let response: SignResponse = self.client.sign(payload).await?;
-        let response: BankIdAuthPayload = response
-            .try_into()
-            .map_err(|e: AuthError| Error::Failed(e.details))?;
-        self.session_backend
-            .store_auth_payload(&response)
-            .await
-            .map_err(|_| Error::StorePayloadFailed)?;
-
-        Ok(StartAuthResponse {
-            order_ref: response.order_ref,
-            auto_start_token: response.auto_start_token,
-        })
+    pub fn from_client(client: BankID) -> Self {
+        Self { client }
     }
 
     pub async fn start_authentication(
         &self,
-        ip_addr: std::net::IpAddr,
-    ) -> Result<StartAuthResponse, Error> {
+        end_user_ip: IpAddr,
+        options: OrderOptions,
+    ) -> Result<BankIdOrder, Error> {
         let payload = AuthenticatePayload {
-            end_user_ip: ip_addr.to_string(),
-            requirement: None,
+            end_user_ip: end_user_ip.to_string(),
+            requirement: options.requirement,
+            user_visible_data: options.user_visible_data.map(|text| STANDARD.encode(text)),
+            user_non_visible_data: options
+                .user_non_visible_data
+                .map(|data| STANDARD.encode(data)),
+            user_visible_data_format: options.user_visible_data_format,
+            return_url: options.return_url,
+            return_risk: Some(true),
+            app: options.app,
+            web: options.web,
         };
 
-        let response: AuthenticateResponse = self.client.authenticate(payload).await?;
-        let response: BankIdAuthPayload = response
-            .try_into()
-            .map_err(|e: AuthError| Error::Failed(e.details))?;
-        self.session_backend
-            .store_auth_payload(&response)
-            .await
-            .map_err(|_| Error::StorePayloadFailed)?;
-
-        Ok(StartAuthResponse {
-            order_ref: response.order_ref,
-            auto_start_token: response.auto_start_token,
-        })
+        let response = self.client.authenticate(payload).await?;
+        Ok(BankIdOrder::new(response, end_user_ip, Utc::now()))
     }
 
-    pub async fn qr_code(&self, order_ref: &str) -> Result<String, Error> {
-        let payload = self
-            .session_backend
-            .auth_payload(order_ref)
-            .await
-            .map_err(|_| Error::NoAuthPayload)?;
-        generate_bankid_hmac(&payload)
+    pub async fn start_signing(
+        &self,
+        end_user_ip: IpAddr,
+        options: OrderOptions,
+    ) -> Result<BankIdOrder, Error> {
+        let user_visible_data = options
+            .user_visible_data
+            .ok_or(Error::MissingUserVisibleData)?;
+        let payload = SignPayload {
+            end_user_ip: end_user_ip.to_string(),
+            user_visible_data: STANDARD.encode(user_visible_data),
+            user_non_visible_data: options
+                .user_non_visible_data
+                .map(|data| STANDARD.encode(data)),
+            user_visible_data_format: options.user_visible_data_format,
+            requirement: options.requirement,
+            return_url: options.return_url,
+            return_risk: Some(true),
+            app: options.app,
+            web: options.web,
+        };
+
+        let response = self.client.sign(payload).await?;
+        Ok(BankIdOrder::new(response, end_user_ip, Utc::now()))
     }
 
-    pub async fn poll_authentication(&self, order_ref: &str) -> Result<PollCollectResponse, Error> {
-        let result = self
+    /// Collects the order. A completed order is returned only when it passes the risk and
+    /// same-device address checks; otherwise the refusal is the error.
+    pub async fn collect(
+        &self,
+        order: &BankIdOrder,
+        mode: StartMode,
+    ) -> Result<CollectOutcome, Error> {
+        let response = self
             .client
             .collect(CollectPayload {
-                order_ref: order_ref.to_string(),
+                order_ref: order.order_ref.clone(),
             })
-            .await;
+            .await?;
 
-        let collect = match result {
-            Ok(x) => x,
-            Err(e) => {
-                match &e {
-                    bankid::client::Error::InvalidJson(e, body) => {
-                        tracing::error!(error=%e, body=body, "error parsing collect payload");
-                    }
-                    bankid::client::Error::Http(e) => {
-                        tracing::error!(error=%e, "error parsing collect payload");
-                    }
-                }
-                return Err(e.into());
+        let (order_ref, outcome) = match response {
+            CollectResponse::Pending {
+                order_ref,
+                hint_code,
+            } => (order_ref, CollectOutcome::Pending { hint_code }),
+            CollectResponse::Failed {
+                order_ref,
+                hint_code,
+            } => (order_ref, CollectOutcome::Failed { hint_code }),
+            CollectResponse::Complete {
+                order_ref,
+                completion_data,
+            } => {
+                check_completion(order, mode, &completion_data)?;
+                (
+                    order_ref,
+                    CollectOutcome::Complete(Box::new(completion_data)),
+                )
             }
         };
 
-        match collect {
-            CollectResponse::Pending { hint_code, .. } => {
-                Ok(PollCollectResponse::Pending { hint_code })
-            }
-            CollectResponse::Failed { hint_code, .. } => {
-                self.client
-                    .cancel(CancelPayload {
-                        order_ref: order_ref.to_string(),
-                    })
-                    .await?;
-
-                Ok(PollCollectResponse::Failed { hint_code })
-            }
-            CollectResponse::Complete {
-                completion_data, ..
-            } => Ok(PollCollectResponse::Complete { completion_data }),
-            CollectResponse::Error {
-                error_code,
-                details,
-            } => Ok(PollCollectResponse::Error {
-                code: error_code,
-                details,
-            }),
+        if order_ref != order.order_ref {
+            return Err(Error::OrderRefMismatch);
         }
+        Ok(outcome)
+    }
+
+    pub async fn cancel(&self, order: &BankIdOrder) -> Result<(), Error> {
+        self.client
+            .cancel(CancelPayload {
+                order_ref: order.order_ref.clone(),
+            })
+            .await?;
+        Ok(())
+    }
+}
+
+fn check_completion(
+    order: &BankIdOrder,
+    mode: StartMode,
+    completion: &CompletionData,
+) -> Result<(), Error> {
+    if completion.risk == Some(Risk::High) {
+        return Err(Error::HighRisk);
+    }
+
+    if mode == StartMode::SameDevice {
+        let device_ip = completion
+            .device
+            .ip_address
+            .parse::<IpAddr>()
+            .map(|ip| ip.to_canonical());
+        if device_ip != Ok(order.end_user_ip.to_canonical()) {
+            return Err(Error::DeviceIpMismatch);
+        }
+    }
+
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn order(start_time: DateTime<Utc>) -> BankIdOrder {
+        BankIdOrder::new(
+            OrderResponse {
+                order_ref: "131daac9-16c6-4618-beb0-365768f37288".into(),
+                auto_start_token: "7c40b5c9-fa74-49cf-b98c-bfe651f9a7c6".into(),
+                qr_start_token: "67df3917-fa0d-44e5-b327-edcc928297f8".into(),
+                qr_start_secret: "d28db9a7-4cde-429e-a983-359be676944c".into(),
+            },
+            "192.168.1.2".parse().unwrap(),
+            start_time,
+        )
+    }
+
+    // BankID's worked example on https://developers.bankid.com/how-to-guides/qr-code (read
+    // 2026-11-22), for the order response in the RP API's OpenAPI document.
+    #[test]
+    fn qr_data_matches_bankids_published_example() {
+        let start = DateTime::parse_from_rfc3339("2026-11-22T12:00:00Z")
+            .unwrap()
+            .to_utc();
+        let order = order(start);
+        let at = |seconds| {
+            order
+                .qr_data(start + chrono::Duration::milliseconds(seconds))
+                .unwrap()
+        };
+
+        assert_eq!(
+            at(0),
+            "bankid.67df3917-fa0d-44e5-b327-edcc928297f8.0.dc69358e712458a66a7525beef148ae8526b1c71610eff2c16cdffb4cdac9bf8"
+        );
+        assert_eq!(at(999), at(0));
+        assert_eq!(
+            at(1_000),
+            "bankid.67df3917-fa0d-44e5-b327-edcc928297f8.1.949d559bf23403952a94d103e67743126381eda00f0b3cbddbf7c96b1adcbce2"
+        );
+        assert_eq!(
+            at(2_500),
+            "bankid.67df3917-fa0d-44e5-b327-edcc928297f8.2.a9e5ec59cb4eee4ef4117150abc58fad7a85439a6a96ccbecc3668b41795b3f3"
+        );
+        assert!(matches!(
+            order.qr_data(start - chrono::Duration::seconds(1)),
+            Err(Error::QrCodeTimeDrift)
+        ));
+    }
+
+    #[test]
+    fn the_qr_secret_stays_out_of_debug_output() {
+        let order = order(Utc::now());
+        assert!(!format!("{order:?}").contains("d28db9a7"));
     }
 }

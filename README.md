@@ -2,6 +2,22 @@
 
 Let the crab guard you.
 
+## Features
+
+| Feature      | Default | Provides |
+|--------------|---------|----------|
+| `bankid`     | yes     | `strategy::bankid`: BankID authentication and signing over the RP API v6.0, from a caller-supplied endpoint, trust anchor and client identity |
+| `passkey`    | yes     | `strategy::passkey`: discoverable passkey registration and authentication over webauthn-rs |
+| `session`    | no      | `session`: the `SessionBackend` trait and its in-memory backend |
+| `redis`      | no      | the Redis session backend, and Redis stores for BankID orders and magic links |
+| `postgres`   | no      | the Postgres user store, and the Postgres and Redis app-auth backend (with `appauth` and `redis`) |
+| `password`   | no      | `strategy::password` (argon2id), `username` and the `user` store |
+| `magic-link` | no      | `strategy::magic_link` |
+| `appauth`    | no      | `appauth` |
+
+The BankID and passkey strategies hold no ceremony state: each start returns the state, which the caller keeps on
+its server and passes back to finish the ceremony.
+
 ## License
 
 Licensed under either of these:
