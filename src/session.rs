@@ -2,6 +2,7 @@ use std::{convert::TryFrom, fmt::Display};
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
+use uuid::Uuid;
 
 pub mod memory;
 pub mod redis;
@@ -38,7 +39,7 @@ pub trait SessionBackend: Send + Sync {
         extend_expiry: Option<DateTime<Utc>>,
     ) -> Result<Self::Session, Self::Error>;
     async fn clear_stale_sessions(&self) -> Result<(), Self::Error>;
-    async fn expire(&self, session: Self::Session) -> Result<(), Self::Error>;
+    async fn expire(&self, session: SessionId) -> Result<(), Self::Error>;
 }
 
 #[nova::newtype(sqlx, serde, copy)]
@@ -68,6 +69,12 @@ impl TryFrom<&str> for SessionId {
     fn try_from(value: &str) -> Result<Self, Self::Error> {
         let uuid = uuid::Uuid::parse_str(value)?;
         Ok(Self(uuid))
+    }
+}
+
+impl From<Uuid> for SessionId {
+    fn from(value: Uuid) -> Self {
+        Self(value)
     }
 }
 
