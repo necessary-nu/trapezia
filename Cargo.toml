@@ -9,7 +9,7 @@ license = "Apache-2.0 OR MIT"
 [dependencies]
 argon2 = { version = "0.5.1", features = ["std"], optional = true }
 async-trait = { version = "0.1.64", optional = true }
-bankid = { git = "https://github.com/bbqsrc/bankid-rs", rev = "c0b25151e1b46bf3fac3abbab0448d79575e4126", optional = true }
+bankid = { git = "ssh://git@github.com/necessary-nu/bankid-rs", rev = "c0b25151e1b46bf3fac3abbab0448d79575e4126", optional = true }
 base64 = { version = "0.22.0", optional = true }
 chrono = { version = "0.4.23", features = ["serde"], optional = true }
 deadpool-redis = { version = "0.14.0", optional = true }
