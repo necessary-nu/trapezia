@@ -205,6 +205,12 @@ impl BankIdStrategy {
     /// Builds the strategy from the RP API endpoint, its trust anchor and the relying party's
     /// client identity in `config`. [`Config::prod`] and [`Config::test`] hold BankID's published
     /// environments.
+    ///
+    /// # Panics
+    ///
+    /// The client's TLS runs on the process's default rustls `CryptoProvider`, which neither this
+    /// crate nor bankid-rs chooses: install one (`CryptoProvider::install_default`) first, or this
+    /// panics.
     pub fn new(config: Config) -> Result<Self, Error> {
         Ok(Self::from_client(BankID::new(config)?))
     }
