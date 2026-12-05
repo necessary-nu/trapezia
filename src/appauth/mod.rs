@@ -10,7 +10,7 @@ use secrecy::{ExposeSecret, Secret};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 
-// [spec:trapezia:def:appauth.postgres]
+// [spec:trapezia:def:appauth.postgres+1]
 pub use postgres::{Manager as PgManager, Verifier as PgVerifier};
 
 const TOKEN_PREFIX: &str = "trapezia_app";

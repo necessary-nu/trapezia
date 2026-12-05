@@ -1,5 +1,5 @@
 use chrono::{DateTime, Duration, Utc};
-use sqlx::{PgPool, Row};
+use pgorm::Connection;
 use trapezia::appauth::{
     AccessPolicy, Audience, AuthenticationError, Authenticator, Authorization, Clock,
     CredentialManager, Expiry, NewAppAuth, PgManager, PgVerifier, Scope, TenantId,
@@ -28,7 +28,7 @@ fn policy() -> AccessPolicy {
         .unwrap()
 }
 
-// [spec:trapezia:def:appauth.postgres/test]
+// [spec:trapezia:def:appauth.postgres+1/test]
 // [spec:trapezia:req:appauth.postgres.verifier-lookup/test]
 // [spec:trapezia:req:appauth.postgres.manager-writes/test]
 // [spec:trapezia:req:appauth.token.active-state/test]
@@ -41,25 +41,30 @@ async fn postgres_authority_contract() {
         std::env::var("TEST_VERIFIER_DATABASE_URL").unwrap_or_else(|_| database_url.clone());
     let manager_database_url =
         std::env::var("TEST_MANAGER_DATABASE_URL").unwrap_or_else(|_| database_url.clone());
-    let admin_pool = PgPool::connect(&database_url).await.unwrap();
-    let verifier_pool = PgPool::connect(&verifier_database_url).await.unwrap();
-    let manager_pool = PgPool::connect(&manager_database_url).await.unwrap();
-    sqlx::query("TRUNCATE appauth_credentials, appauth")
-        .execute(&admin_pool)
+    let admin_pool = pgorm::connect(database_url.parse::<pgorm::Config>().unwrap());
+    let verifier_pool =
+        pgorm::connect_read_only(verifier_database_url.parse::<pgorm::Config>().unwrap()).unwrap();
+    let manager_pool = pgorm::connect(manager_database_url.parse::<pgorm::Config>().unwrap());
+    let admin_conn = admin_pool.get().await.unwrap();
+    admin_conn
+        .execute("TRUNCATE appauth_credentials, appauth", &[])
         .await
         .unwrap();
-    let plaintext_token_columns: i64 = sqlx::query_scalar(
-        r#"
-            SELECT count(*)
-            FROM information_schema.columns
-            WHERE table_schema = current_schema()
-              AND table_name IN ('appauth', 'appauth_credentials')
-              AND column_name = 'token'
-        "#,
-    )
-    .fetch_one(&admin_pool)
-    .await
-    .unwrap();
+    let plaintext_token_columns: i64 = admin_conn
+        .query_one(
+            r#"
+                SELECT count(*)
+                FROM information_schema.columns
+                WHERE table_schema = current_schema()
+                  AND table_name IN ('appauth', 'appauth_credentials')
+                  AND column_name = 'token'
+            "#,
+            &[],
+        )
+        .await
+        .unwrap()
+        .try_get(0)
+        .unwrap();
     assert_eq!(plaintext_token_columns, 0);
 
     let now = Utc::now();
@@ -87,13 +92,13 @@ async fn postgres_authority_contract() {
         .await
         .unwrap();
 
-    let row = sqlx::query(
-        "SELECT token_digest, octet_length(token_digest), digest_algorithm FROM appauth_credentials WHERE id = $1",
-    )
-    .bind(*created.credential.id)
-    .fetch_one(&admin_pool)
-    .await
-    .unwrap();
+    let row = admin_conn
+        .query_one(
+            "SELECT token_digest, octet_length(token_digest), digest_algorithm FROM appauth_credentials WHERE id = $1",
+            &[&*created.credential.id],
+        )
+        .await
+        .unwrap();
     let digest: Vec<u8> = row.try_get("token_digest").unwrap();
     let digest_len: i32 = row.try_get("octet_length").unwrap();
     let digest_algorithm: String = row.try_get("digest_algorithm").unwrap();

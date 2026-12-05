@@ -306,6 +306,22 @@ children (
                 title "Port PgVerifier (ReadOnlyPool) and PgManager to pgorm"
                 kind @refactor
                 deps (pgorm.deps-and-newtypes)
+                sealed true
+                log (
+                    {
+                        at 2026-12-05T04:17:44.67201Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-05T04:18:32.913761Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
             }
 
             {
