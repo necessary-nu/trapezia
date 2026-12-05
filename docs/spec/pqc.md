@@ -4,8 +4,8 @@ This specification defines the cryptographic-agility and post-quantum transition
 
 ## Hybrid Post-Quantum TLS Transport
 
-> [spec:trapezia:req:pqc.tls-hybrid-kex]
-> PostgreSQL TLS client configuration provided or documented by `trapezia` MUST support a post-quantum-capable `rustls` crypto provider (`aws-lc-rs` via `pgorm-driver-rustls`) that advertises hybrid ML-KEM key exchange (`X25519MLKEM768` per NIST FIPS 203 / IETF TLS 1.3 hybrid KEX) by default rather than restricting callers to classical-only `ring` key exchange. When the optional `pqc-tls` (or PostgreSQL TLS helper) surface constructs a `rustls::ClientConfig`, it MUST configure TLS 1.3 with `aws-lc-rs` hybrid key exchange enabled and certificate verification intact (never disabling server certificate verification).
+> [spec:trapezia:req:pqc.tls-hybrid-kex+1]
+> PostgreSQL TLS client configuration provided by `trapezia` MUST be unconditionally compiled (never gated behind an opt-in Cargo feature) and MUST use a post-quantum-capable `rustls` crypto provider (`aws-lc-rs` via `pgorm-driver-rustls`) that advertises and prefers hybrid ML-KEM key exchange (`X25519MLKEM768` per NIST FIPS 203 / IETF TLS 1.3 hybrid KEX) by default rather than restricting callers to classical-only `ring` key exchange. When constructing a `rustls::ClientConfig` or PostgreSQL TLS connector, it MUST configure TLS 1.3 with `aws-lc-rs` hybrid key exchange enabled and certificate verification intact (never disabling server certificate verification).
 
 ## WebAuthn Passkey Algorithm Agility
 

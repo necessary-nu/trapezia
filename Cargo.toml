@@ -18,10 +18,10 @@ hmac = { version = "0.12.1", features = ["std"] }
 jiff = { version = "1.1.0", default-features = false, features = ["std"] }
 nova = "0.5.4"
 pgorm = { git = "https://github.com/necessary-nu/pgorm", rev = "542dd674dcbe024528a94d5d5e3d9ed4a0a17d92" }
-pgorm-driver-rustls = { git = "https://github.com/necessary-nu/pgorm", rev = "542dd674dcbe024528a94d5d5e3d9ed4a0a17d92", default-features = false, features = ["aws-lc-rs", "webpki-roots"], optional = true }
+pgorm-driver-rustls = { git = "https://github.com/necessary-nu/pgorm", rev = "542dd674dcbe024528a94d5d5e3d9ed4a0a17d92", default-features = false, features = ["aws-lc-rs", "webpki-roots"] }
 rand = "0.8.8"
 redis = { version = "0.24.1", default-features = false, features = ["tokio-comp", "script"], optional = true }
-rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std"], optional = true }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std"] }
 secrecy = "0.8.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
@@ -32,7 +32,7 @@ tracing = "0.1.44"
 uuid = { version = "1.29.0", features = ["serde", "v4"] }
 validator = "0.21.0"
 webauthn-rs = { version = "=0.6.2", default-features = false, features = ["danger-allow-state-serialisation"], optional = true }
-webpki-roots = { version = "1.0", default-features = false, optional = true }
+webpki-roots = { version = "1.0", default-features = false }
 
 [dev-dependencies]
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
@@ -43,4 +43,3 @@ default = []
 bankid = ["dep:bankid"]
 redis = ["dep:deadpool-redis", "dep:redis"]
 passkey = ["dep:webauthn-rs"]
-pqc-tls = ["dep:pgorm-driver-rustls", "dep:rustls", "dep:webpki-roots"]

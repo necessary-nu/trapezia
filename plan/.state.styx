@@ -1,6 +1,6 @@
 schema_version 7
 
-last_sync_at 2026-12-05T04:33:31.327448Z
+last_sync_at 2026-12-05T12:04:24.453155Z
 
 rule_versions (
     {id appauth.policy, version 0}
@@ -53,7 +53,7 @@ rule_versions (
     {id postgres.identifier.quote-escaping, version 0}
     {id pqc.hash-agility, version 0}
     {id pqc.passkey-agility, version 0}
-    {id pqc.tls-hybrid-kex, version 0}
+    {id pqc.tls-hybrid-kex, version 1}
     {id session.backend, version 1}
     {id session.backend.identifiers, version 0}
     {id session.memory, version 0}
@@ -285,7 +285,7 @@ impl_evidence (
     ), covered_claims (
         {impl_name main, rule pqc.tls-hybrid-kex}
     ), rule_versions_seen (
-        {id pqc.tls-hybrid-kex, version 0}
+        {id pqc.tls-hybrid-kex, version 1}
     )}
     {id session.core, covered_rules (
         session.backend

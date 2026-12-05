@@ -93,10 +93,11 @@ Magic-link secrets are HMAC-SHA-256 authenticated with a required server-side ke
 bytes. Redis stores only the MAC, so a Redis snapshot cannot be used to recover or offline-check
 the numeric code. Keep that key outside Redis and rotate outstanding links when changing it.
 
-The default feature set is empty. Enable `redis` for the Redis session and magic-link adapter,
-`bankid` for BankID, `passkey` for WebAuthn passkeys, and `pqc-tls` for `aws-lc-rs` TLS 1.3
-hybrid post-quantum (`X25519MLKEM768`) PostgreSQL TLS connectors via `trapezia::postgres`.
-Keeping unused integrations disabled reduces the compiled dependency surface.
+The default feature set enables only optional integration backends on demand: enable `redis` for
+the Redis session and magic-link adapter, `bankid` for BankID, and `passkey` for WebAuthn
+passkeys. Baseline hybrid post-quantum (`X25519MLKEM768`, TLS 1.3, `aws-lc-rs`) PostgreSQL TLS
+connectors in `trapezia::postgres` are always included. Keeping unused third-party integrations
+disabled reduces the compiled dependency surface.
 
 ## Dependency policy
 

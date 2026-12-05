@@ -1,13 +1,10 @@
 use chrono::{DateTime, Utc};
-#[cfg(feature = "pqc-tls")]
 pub use pgorm_driver_rustls::MakeRustlsConnect;
-#[cfg(feature = "pqc-tls")]
 pub use rustls;
 
 /// Builds a TLS 1.3 `rustls::ClientConfig` backed by `aws-lc-rs` hybrid ML-KEM key exchange
 /// (`X25519MLKEM768`) with server certificate verification against `roots`.
-// [spec:trapezia:req:pqc.tls-hybrid-kex]
-#[cfg(feature = "pqc-tls")]
+// [spec:trapezia:req:pqc.tls-hybrid-kex+1]
 pub fn pqc_client_config(
     roots: rustls::RootCertStore,
 ) -> Result<rustls::ClientConfig, rustls::Error> {
@@ -21,8 +18,7 @@ pub fn pqc_client_config(
 /// Builds a `pgorm`-compatible TLS connector enforcing TLS 1.3 with `aws-lc-rs` hybrid ML-KEM
 /// key exchange (`X25519MLKEM768`). Pass `Some(roots)` for custom trust anchors or `None` to
 /// verify server certificates against Mozilla's `webpki-roots` bundle.
-// [spec:trapezia:req:pqc.tls-hybrid-kex]
-#[cfg(feature = "pqc-tls")]
+// [spec:trapezia:req:pqc.tls-hybrid-kex+1]
 pub fn pqc_tls_connector(
     roots: Option<rustls::RootCertStore>,
 ) -> Result<MakeRustlsConnect, rustls::Error> {
@@ -408,8 +404,7 @@ mod tests {
         assert!(EmailUsername::from_value(pgorm::Value::from("not-an-email")).is_err());
     }
 
-    // [spec:trapezia:req:pqc.tls-hybrid-kex/test]
-    #[cfg(feature = "pqc-tls")]
+    // [spec:trapezia:req:pqc.tls-hybrid-kex+1/test]
     #[test]
     fn pqc_tls_config_enables_hybrid_mlkem_key_exchange() {
         let roots = rustls::RootCertStore {
