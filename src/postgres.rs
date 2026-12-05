@@ -47,6 +47,32 @@ pub(crate) fn option_jiff_to_chrono(
     value.map(jiff_to_chrono).transpose()
 }
 
+pub(crate) fn map_tx_error<E>(
+    conn: pgorm::DatabaseConnection,
+    error: pgorm::TransactionError<E>,
+) -> E
+where
+    E: From<pgorm::Error> + std::error::Error + Send + Sync + 'static,
+{
+    match error {
+        pgorm::TransactionError::Connection(err) => err.into(),
+        pgorm::TransactionError::Transaction(err) => err,
+        pgorm::TransactionError::RollbackFailed { cause, .. } => {
+            conn.discard();
+            cause
+        }
+        other => {
+            conn.discard();
+            pgorm::Error::Conversion {
+                from: "transaction",
+                into: "result",
+                source: Box::new(other),
+            }
+            .into()
+        }
+    }
+}
+
 macro_rules! impl_pgorm_uuid_newtype {
     ($ty:ident) => {
         impl pgorm::IntoActiveValue<$ty> for $ty {
@@ -224,7 +250,10 @@ mod tests {
         types::{FromSql, ToSql, Type},
     };
 
-    use super::{chrono_to_jiff, jiff_to_chrono, quote_identifier};
+    use super::{
+        chrono_to_jiff, jiff_to_chrono, option_chrono_to_jiff, option_jiff_to_chrono,
+        quote_identifier,
+    };
     use crate::{
         session::SessionId,
         user::UserId,
@@ -256,6 +285,10 @@ mod tests {
             + chrono::Duration::microseconds(123_456);
         let ts = chrono_to_jiff(dt).unwrap();
         assert_eq!(jiff_to_chrono(ts).unwrap(), dt);
+        assert_eq!(option_chrono_to_jiff(None).unwrap(), None);
+        assert_eq!(option_chrono_to_jiff(Some(dt)).unwrap(), Some(ts));
+        assert_eq!(option_jiff_to_chrono(None).unwrap(), None);
+        assert_eq!(option_jiff_to_chrono(Some(ts)).unwrap(), Some(dt));
     }
 
     // [spec:trapezia:def:session.backend+1/test]

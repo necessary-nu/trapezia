@@ -1,6 +1,6 @@
 schema_version 7
 
-last_sync_at 2026-12-05T04:12:13.975164Z
+last_sync_at 2026-12-05T04:16:23.933371Z
 
 rule_versions (
     {id appauth.policy, version 0}
@@ -101,6 +101,7 @@ assertions (
     {id pqc.strategy, kind @complete, author "brendan@necessary.nu", at 2026-12-05T03:09:28.155472Z}
     {id pgorm.decision-and-spec, kind @complete, author "brendan@necessary.nu", at 2026-12-05T03:10:47.347961Z}
     {id pgorm.deps-and-newtypes, kind @complete, author "brendan@necessary.nu", at 2026-12-05T04:12:19.472075Z}
+    {id pgorm.identity, kind @complete, author "brendan@necessary.nu", at 2026-12-05T04:16:24.007725Z}
 )
 
 impl_evidence (
@@ -177,8 +178,6 @@ impl_evidence (
         {impl_name main, rule password.store}
         {impl_name main, rule password.store.lifecycle}
         {impl_name main, rule password.store.verify}
-    ), lost_claims (
-        {impl_name main, rule password.store.verify}
     ), rule_versions_seen (
         {id password.store, version 0}
         {id password.store.lifecycle, version 0}
@@ -192,11 +191,8 @@ impl_evidence (
         {impl_name main, rule user.identity}
         {impl_name main, rule user.identity.lookup}
         {impl_name main, rule user.identity.pg-persistence}
-    ), lost_claims (
-        {impl_name main, rule user.identity}
-        {impl_name main, rule user.identity.pg-persistence}
     ), rule_versions_seen (
-        {id user.identity, version 0}
+        {id user.identity, version 1}
         {id user.identity.lookup, version 0}
         {id user.identity.pg-persistence, version 0}
     )}
@@ -278,7 +274,7 @@ impl_evidence (
         {impl_name main, rule session.backend}
         {impl_name main, rule session.backend.identifiers}
     ), rule_versions_seen (
-        {id session.backend, version 0}
+        {id session.backend, version 1}
         {id session.backend.identifiers, version 0}
     )}
     {id session.memory, covered_rules (

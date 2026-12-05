@@ -283,6 +283,22 @@ children (
                 title "Port PgUsers, PgPasswords, and makeuser example to pgorm"
                 kind @refactor
                 deps (pgorm.deps-and-newtypes)
+                sealed true
+                log (
+                    {
+                        at 2026-12-05T04:14:34.377818Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-05T04:16:24.007725Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
             }
 
             {

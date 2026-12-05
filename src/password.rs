@@ -1,10 +1,14 @@
 //! Password credentials, deliberately separate from user identities.
 
 use async_trait::async_trait;
+use pgorm::{Connection, ConnectionMut, DatabasePool, DatabaseTransaction, Transact};
 use secrecy::{ExposeSecret, Secret};
-use sqlx::{PgConnection, PgPool, Postgres, Row, Transaction};
 
-use crate::{postgres::quote_identifier, strategy::password::Strategy, user::UserId};
+use crate::{
+    postgres::{map_tx_error, quote_identifier},
+    strategy::password::Strategy,
+    user::UserId,
+};
 
 // [spec:trapezia:def:password.store]
 #[derive(Debug)]
@@ -20,8 +24,14 @@ pub enum Error {
     InvalidPassword,
     #[error("password error")]
     Password(#[from] crate::strategy::password::Error),
-    #[error("sqlx error")]
-    Sqlx(#[from] sqlx::Error),
+    #[error("pgorm error")]
+    Pgorm(#[from] pgorm::Error),
+}
+
+impl From<pgorm::PostgresError> for Error {
+    fn from(error: pgorm::PostgresError) -> Self {
+        Self::Pgorm(error.into())
+    }
 }
 
 // [spec:trapezia:def:password.store]
@@ -41,7 +51,7 @@ pub trait PasswordStoreTransactional<'a>: PasswordStore {
     type Tx: 'a;
 
     async fn set_password_transaction(
-        &'a self,
+        &self,
         tx: &mut Self::Tx,
         user_id: UserId,
         password: &str,
@@ -50,14 +60,14 @@ pub trait PasswordStoreTransactional<'a>: PasswordStore {
 
 // [spec:trapezia:def:password.store]
 pub struct PgPasswords<S: Strategy> {
-    pool: PgPool,
+    pool: DatabasePool,
     table_name: String,
     strategy: S,
 }
 
 impl<S: Strategy> PgPasswords<S> {
     // [spec:trapezia:req:password.store.lifecycle]
-    pub fn new(pool: PgPool, table_name: &str, strategy: S) -> Self {
+    pub fn new(pool: DatabasePool, table_name: &str, strategy: S) -> Self {
         Self {
             pool,
             table_name: quote_identifier(table_name),
@@ -65,52 +75,50 @@ impl<S: Strategy> PgPasswords<S> {
         }
     }
 
-    // [spec:trapezia:req:password.store.verify]
+    // [spec:trapezia:req:password.store.verify+1]
     async fn credential(
         &self,
-        conn: &mut PgConnection,
+        conn: &impl ConnectionMut,
         user_id: UserId,
-    ) -> Result<PasswordCredential, Error> {
-        let row = sqlx::query(sqlx::AssertSqlSafe(format!(
+    ) -> Result<Option<PasswordCredential>, Error> {
+        let sql = format!(
             "SELECT user_id, password_hash FROM {} WHERE user_id = $1",
             self.table_name
-        )))
-        .bind(*user_id)
-        .fetch_one(conn)
-        .await?;
-        Ok(PasswordCredential {
+        );
+        let Some(row) = conn.query_opt(&sql, &[&*user_id]).await? else {
+            return Ok(None);
+        };
+        Ok(Some(PasswordCredential {
             user_id: UserId::new(row.try_get(0)?),
             password_hash: Secret::new(row.try_get(1)?),
-        })
+        }))
     }
 
     // [spec:trapezia:req:password.store.lifecycle]
     async fn set_password_on(
         &self,
-        conn: &mut PgConnection,
+        conn: &impl ConnectionMut,
         user_id: UserId,
         password: &str,
     ) -> Result<(), Error> {
         let hash = self.strategy.generate_password_hash(password)?;
-        sqlx::query(sqlx::AssertSqlSafe(format!(
+        let hash_str = hash.expose_secret();
+        let sql = format!(
             "INSERT INTO {}(user_id, password_hash, changed_at) VALUES ($1, $2, now()) ON CONFLICT (user_id) DO UPDATE SET password_hash = EXCLUDED.password_hash, changed_at = EXCLUDED.changed_at",
             self.table_name
-        )))
-        .bind(*user_id)
-        .bind(hash.expose_secret())
-        .execute(conn)
-        .await?;
+        );
+        conn.execute(&sql, &[&*user_id, &hash_str]).await?;
         Ok(())
     }
 }
 
 #[async_trait]
 impl<'a, S: Strategy> PasswordStoreTransactional<'a> for PgPasswords<S> {
-    type Tx = Transaction<'a, Postgres>;
+    type Tx = DatabaseTransaction<'a>;
 
     // [spec:trapezia:req:password.store.lifecycle]
     async fn set_password_transaction(
-        &'a self,
+        &self,
         tx: &mut Self::Tx,
         user_id: UserId,
         password: &str,
@@ -125,23 +133,20 @@ impl<S: Strategy> PasswordStore for PgPasswords<S> {
 
     // [spec:trapezia:req:password.store.lifecycle]
     async fn has_password(&self, user_id: UserId) -> Result<bool, Self::Error> {
-        let exists = sqlx::query_scalar::<_, bool>(sqlx::AssertSqlSafe(format!(
+        let conn = self.pool.get().await?;
+        let sql = format!(
             "SELECT EXISTS(SELECT 1 FROM {} WHERE user_id = $1)",
             self.table_name
-        )))
-        .bind(*user_id)
-        .fetch_one(&self.pool)
-        .await?;
-        Ok(exists)
+        );
+        let row = conn.query_one(&sql, &[&*user_id]).await?;
+        Ok(row.try_get(0)?)
     }
 
-    // [spec:trapezia:req:password.store.verify]
+    // [spec:trapezia:req:password.store.verify+1]
     async fn verify_password(&self, user_id: UserId, password: &str) -> Result<(), Self::Error> {
-        let mut conn = self.pool.acquire().await?;
-        let credential = match self.credential(&mut conn, user_id).await {
-            Ok(credential) => credential,
-            Err(Error::Sqlx(sqlx::Error::RowNotFound)) => return Err(Error::InvalidPassword),
-            Err(error) => return Err(error),
+        let conn = self.pool.get().await?;
+        let Some(credential) = self.credential(&conn, user_id).await? else {
+            return Err(Error::InvalidPassword);
         };
         if self
             .strategy
@@ -155,21 +160,21 @@ impl<S: Strategy> PasswordStore for PgPasswords<S> {
 
     // [spec:trapezia:req:password.store.lifecycle]
     async fn set_password(&self, user_id: UserId, password: &str) -> Result<(), Self::Error> {
-        let mut tx = self.pool.begin().await?;
-        self.set_password_on(&mut tx, user_id, password).await?;
-        tx.commit().await?;
-        Ok(())
+        let mut conn = self.pool.get().await?;
+        match conn
+            .transaction(async move |tx| self.set_password_on(tx, user_id, password).await)
+            .await
+        {
+            Ok(()) => Ok(()),
+            Err(error) => Err(map_tx_error(conn, error)),
+        }
     }
 
     // [spec:trapezia:req:password.store.lifecycle]
     async fn remove_password(&self, user_id: UserId) -> Result<bool, Self::Error> {
-        let result = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "DELETE FROM {} WHERE user_id = $1",
-            self.table_name
-        )))
-        .bind(*user_id)
-        .execute(&self.pool)
-        .await?;
-        Ok(result.rows_affected() == 1)
+        let conn = self.pool.get().await?;
+        let sql = format!("DELETE FROM {} WHERE user_id = $1", self.table_name);
+        let affected = conn.execute(&sql, &[&*user_id]).await?;
+        Ok(affected == 1)
     }
 }

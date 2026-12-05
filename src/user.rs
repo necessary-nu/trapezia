@@ -10,11 +10,11 @@ pub type UserId = uuid::Uuid;
 
 crate::postgres::impl_pgorm_uuid_newtype!(UserId);
 
-// [spec:trapezia:def:user.identity]
+// [spec:trapezia:def:user.identity+1]
 pub type PgUsers<U> = postgres::Backend<U>;
 
 /// A new identity. Authentication credentials are enrolled separately.
-// [spec:trapezia:def:user.identity]
+// [spec:trapezia:def:user.identity+1]
 #[derive(Debug)]
 pub struct NewUser<U: UsernameType> {
     pub username: Username<U>,
@@ -41,7 +41,7 @@ impl<U: UsernameType> NewUser<U> {
 }
 
 /// An account identity. Passwords, passkeys, and other credentials do not live here.
-// [spec:trapezia:def:user.identity]
+// [spec:trapezia:def:user.identity+1]
 #[derive(Debug)]
 pub struct User<U: UsernameType> {
     pub id: UserId,
@@ -63,7 +63,7 @@ impl<U: UsernameType> User<U> {
     }
 }
 
-// [spec:trapezia:def:user.identity]
+// [spec:trapezia:def:user.identity+1]
 #[async_trait]
 pub trait UserStore<U: UsernameType>: Send + Sync {
     type Error: std::error::Error + Send + Sync + 'static;
@@ -74,13 +74,13 @@ pub trait UserStore<U: UsernameType>: Send + Sync {
     async fn list_users(&self) -> Result<Vec<User<U>>, Self::Error>;
 }
 
-// [spec:trapezia:def:user.identity]
+// [spec:trapezia:def:user.identity+1]
 #[async_trait]
 pub trait UserStoreTransactional<'a, U: UsernameType>: UserStore<U> {
     type Tx: 'a;
 
     async fn create_user_transaction(
-        &'a self,
+        &self,
         tx: &mut Self::Tx,
         user: NewUser<U>,
     ) -> Result<User<U>, Self::Error>;
