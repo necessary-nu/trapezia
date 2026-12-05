@@ -94,8 +94,9 @@ bytes. Redis stores only the MAC, so a Redis snapshot cannot be used to recover 
 the numeric code. Keep that key outside Redis and rotate outstanding links when changing it.
 
 The default feature set is empty. Enable `redis` for the Redis session and magic-link adapter,
-`bankid` for BankID, and `passkey` for WebAuthn passkeys. Keeping unused integrations disabled
-reduces the compiled dependency surface.
+`bankid` for BankID, `passkey` for WebAuthn passkeys, and `pqc-tls` for `aws-lc-rs` TLS 1.3
+hybrid post-quantum (`X25519MLKEM768`) PostgreSQL TLS connectors via `trapezia::postgres`.
+Keeping unused integrations disabled reduces the compiled dependency surface.
 
 ## Dependency policy
 

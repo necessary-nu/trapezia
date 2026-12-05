@@ -407,6 +407,14 @@ children (
                     main ([spec:trapezia:req:pqc.tls-hybrid-kex])
                 }
                 deps (pqc.strategy pgorm.deps-and-newtypes)
+                log (
+                    {
+                        at 2026-12-05T04:28:55.201725Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+                )
             }
 
             {

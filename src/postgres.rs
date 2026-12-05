@@ -1,4 +1,36 @@
 use chrono::{DateTime, Utc};
+#[cfg(feature = "pqc-tls")]
+pub use pgorm_driver_rustls::MakeRustlsConnect;
+#[cfg(feature = "pqc-tls")]
+pub use rustls;
+
+/// Builds a TLS 1.3 `rustls::ClientConfig` backed by `aws-lc-rs` hybrid ML-KEM key exchange
+/// (`X25519MLKEM768`) with server certificate verification against `roots`.
+// [spec:trapezia:req:pqc.tls-hybrid-kex]
+#[cfg(feature = "pqc-tls")]
+pub fn pqc_client_config(
+    roots: rustls::RootCertStore,
+) -> Result<rustls::ClientConfig, rustls::Error> {
+    let provider = std::sync::Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    Ok(rustls::ClientConfig::builder_with_provider(provider)
+        .with_protocol_versions(&[&rustls::version::TLS13])?
+        .with_root_certificates(roots)
+        .with_no_client_auth())
+}
+
+/// Builds a `pgorm`-compatible TLS connector enforcing TLS 1.3 with `aws-lc-rs` hybrid ML-KEM
+/// key exchange (`X25519MLKEM768`). Pass `Some(roots)` for custom trust anchors or `None` to
+/// verify server certificates against Mozilla's `webpki-roots` bundle.
+// [spec:trapezia:req:pqc.tls-hybrid-kex]
+#[cfg(feature = "pqc-tls")]
+pub fn pqc_tls_connector(
+    roots: Option<rustls::RootCertStore>,
+) -> Result<MakeRustlsConnect, rustls::Error> {
+    let roots = roots.unwrap_or_else(|| rustls::RootCertStore {
+        roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
+    });
+    Ok(MakeRustlsConnect::new(pqc_client_config(roots)?))
+}
 
 // [spec:trapezia:req:postgres.identifier]
 // [spec:trapezia:req:postgres.identifier.quote-escaping]
@@ -374,5 +406,32 @@ mod tests {
         assert_eq!(EmailUsername::from_sql(&Type::TEXT, &buf).unwrap(), email);
         assert!(EmailUsername::from_sql(&Type::TEXT, b"not-an-email").is_err());
         assert!(EmailUsername::from_value(pgorm::Value::from("not-an-email")).is_err());
+    }
+
+    // [spec:trapezia:req:pqc.tls-hybrid-kex/test]
+    #[cfg(feature = "pqc-tls")]
+    #[test]
+    fn pqc_tls_config_enables_hybrid_mlkem_key_exchange() {
+        let roots = rustls::RootCertStore {
+            roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
+        };
+        let config = super::pqc_client_config(roots).expect("valid TLS 1.3 pqc config");
+        let kx_groups = &config.crypto_provider().kx_groups;
+        assert!(
+            kx_groups
+                .iter()
+                .any(|group| group.name() == rustls::NamedGroup::X25519MLKEM768),
+            "aws-lc-rs provider must advertise X25519MLKEM768 hybrid key exchange"
+        );
+        assert_eq!(
+            kx_groups[0].name(),
+            rustls::NamedGroup::X25519MLKEM768,
+            "hybrid X25519MLKEM768 should be preferred first"
+        );
+
+        let _default_connector =
+            super::pqc_tls_connector(None).expect("valid pgorm hybrid PQ TLS connector");
+        let _custom_connector = super::pqc_tls_connector(Some(rustls::RootCertStore::empty()))
+            .expect("custom root store connector builds cleanly");
     }
 }

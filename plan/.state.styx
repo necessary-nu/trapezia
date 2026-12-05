@@ -1,6 +1,6 @@
 schema_version 7
 
-last_sync_at 2026-12-05T04:28:33.717329Z
+last_sync_at 2026-12-05T04:30:16.256474Z
 
 rule_versions (
     {id appauth.policy, version 0}
@@ -265,6 +265,13 @@ impl_evidence (
         {id passkey.store.records, version 0}
         {id passkey.store.redaction, version 0}
         {id passkey.store.revocation, version 0}
+    )}
+    {id pqc.tls-hybrid-kex, covered_rules (
+        pqc.tls-hybrid-kex
+    ), covered_claims (
+        {impl_name main, rule pqc.tls-hybrid-kex}
+    ), rule_versions_seen (
+        {id pqc.tls-hybrid-kex, version 0}
     )}
     {id session.core, covered_rules (
         session.backend
