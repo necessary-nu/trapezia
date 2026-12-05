@@ -1,6 +1,6 @@
 schema_version 7
 
-last_sync_at 2026-12-05T12:51:35.810024Z
+last_sync_at 2026-12-05T13:42:55.140003Z
 
 rule_versions (
     {id appauth.policy, version 0}
@@ -18,9 +18,9 @@ rule_versions (
     {id appauth.token.digest-verify, version 0}
     {id appauth.token.secret-redaction, version 0}
     {id appauth.token.wire-format, version 0}
-    {id bankid.strategy, version 0}
-    {id bankid.strategy.lifecycle, version 0}
-    {id bankid.strategy.qr-code, version 0}
+    {id bankid.strategy, version 1}
+    {id bankid.strategy.lifecycle, version 1}
+    {id bankid.strategy.qr-code, version 1}
     {id magic-link.strategy, version 0}
     {id magic-link.strategy.consumption-and-lockout, version 0}
     {id magic-link.strategy.generators-and-payload, version 0}
@@ -96,6 +96,7 @@ derived_priorities (
     {id session.memory, priority 1, derived_at 2026-12-05T02:52:02.816915Z}
     {id session.redis, priority 1, derived_at 2026-12-05T02:52:02.816915Z}
     {id strategy.bankid, priority 2, derived_at 2026-12-05T02:52:02.816915Z}
+    {id strategy.bankid-v6, priority 3, derived_at 2026-12-05T13:42:55.140003Z}
     {id strategy.magic-link, priority 2, derived_at 2026-12-05T02:52:02.816915Z}
     {id strategy.password, priority 0, derived_at 2026-12-05T02:52:02.816915Z}
 )
@@ -111,6 +112,7 @@ assertions (
     {id pqc.bankid-aws-lc-rs, kind @complete, author "brendan@necessary.nu", at 2026-12-05T12:20:35.221574Z}
     {id pgorm.sync-upstream, kind @complete, author "brendan@necessary.nu", at 2026-12-05T12:51:53.863851Z}
     {id infra.postgres-19, kind @complete, author "brendan@necessary.nu", at 2026-12-05T13:08:16.636914Z}
+    {id strategy.bankid-v6, kind @complete, author "brendan@necessary.nu", at 2026-12-05T13:42:30.493893Z}
 )
 
 impl_evidence (
@@ -332,9 +334,9 @@ impl_evidence (
         {impl_name main, rule bankid.strategy.lifecycle}
         {impl_name main, rule bankid.strategy.qr-code}
     ), rule_versions_seen (
-        {id bankid.strategy, version 0}
-        {id bankid.strategy.lifecycle, version 0}
-        {id bankid.strategy.qr-code, version 0}
+        {id bankid.strategy, version 1}
+        {id bankid.strategy.lifecycle, version 1}
+        {id bankid.strategy.qr-code, version 1}
     )}
     {id strategy.magic-link, covered_rules (
         magic-link.strategy

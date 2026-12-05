@@ -128,6 +128,29 @@ children (
                 }
                 deps (session.core session.redis)
             }
+
+            {
+                id strategy.bankid-v6
+                title "Adopt caller-held BankID RP API v6.0 orders, risk/IP checks, and mTLS tests"
+                kind @feat
+                deps (strategy.bankid pqc.bankid-aws-lc-rs)
+                sealed true
+                log (
+                    {
+                        at 2026-12-05T13:39:22.131725Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-05T13:42:30.493893Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
+            }
         )
     }
 

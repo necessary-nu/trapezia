@@ -118,57 +118,55 @@ This document specifies the `strategy` module (`src/strategy/mod.rs`, `src/strat
 
 ## BankID Strategy
 
-> [spec:trapezia:def:bankid.strategy]
+> [spec:trapezia:def:bankid.strategy+1]
 > Under the `bankid` Cargo feature, the `strategy::bankid` module defines
-> `BankIdStrategy<S>` (constructed from a `BankIdSession` backend and PEM
-> identity data using BankID's production `Config::prod`), the `Pn`
-> personal-number newtype (`String`), the `BankIdSession: SessionBackend`
-> trait (`store_auth_payload`, `auth_payload`, `delete_auth_payload`),
-> `BankIdAuthPayload`, `AuthError`, `StartAuthResponse`, the
-> `camelCase`-tagged `PollCollectResponse` enum (`Pending`, `Complete`,
-> `Failed`, `Error`), and `strategy::bankid::Error`.
+> caller-held `BankIdStrategy` (constructed from a `bankid::config::Config`
+> via `BankIdStrategy::new` or an existing `BankID` client via
+> `BankIdStrategy::from_client`), `BankIdOrder`, `StartMode` (`SameDevice`,
+> `QrCode`), `OrderOptions`, `CollectOutcome` (`Pending`, `Failed`,
+> `Complete`), `strategy::bankid::Error`, the `Pn` personal-number newtype
+> (`String`), and the `BankIdSession: SessionBackend` trait
+> (`store_auth_payload`, `auth_payload`, `delete_auth_payload`) for
+> optional server-side order storage.
 
-> [spec:trapezia:syn:bankid.strategy.qr-code]
-> A BankID animated QR payload produced by `BankIdStrategy::qr_code` (via
-> `generate_bankid_hmac`) has the dot-delimited form
-> `bankid.<qr_start_token>.<qr_time>.<hmac>`, where `qr_time` is the
-> non-negative whole seconds elapsed since `BankIdAuthPayload::start_time`
-> (`Utc::now().signed_duration_since(start_time).num_seconds()`) formatted
-> in base 10, and `hmac` is the 64-character lowercase hexadecimal
-> HMAC-SHA256 digest of the decimal `qr_time` bytes keyed by
+> [spec:trapezia:syn:bankid.strategy.qr-code+1]
+> A BankID animated QR payload produced by `BankIdOrder::qr_data(now)` has
+> the dot-delimited form `bankid.<qr_start_token>.<qr_time>.<hmac>`, where
+> `qr_time` is the non-negative whole seconds elapsed since
+> `BankIdOrder::start_time`
+> (`now.signed_duration_since(start_time).num_seconds()`) formatted in base
+> 10, and `hmac` is the 64-character lowercase hexadecimal HMAC-SHA256
+> digest of the decimal `qr_time` bytes keyed by the private
 > `qr_start_secret`. Negative elapsed seconds yield
-> `Error::QrCodeTimeDrift`, an invalid HMAC key yields
-> `Error::InvalidQrSecret`, and a missing stored payload yields
-> `Error::NoAuthPayload`.
+> `Error::QrCodeTimeDrift`.
 
-> [spec:trapezia:req:bankid.strategy.lifecycle]
+> [spec:trapezia:req:bankid.strategy.lifecycle+1]
+> `BankIdStrategy::new` MUST install the `aws-lc-rs` rustls `CryptoProvider`
+> (preferring hybrid post-quantum key exchange) as the process default when
+> none is installed yet before constructing `BankID`.
+>
 > `BankIdStrategy::start_authentication` MUST submit an
-> `AuthenticatePayload` with `end_user_ip`, convert
-> `AuthenticateResponse::Success` into a `BankIdAuthPayload` stamped with
-> `start_time = Utc::now()` (mapping error responses to `Error::Failed`),
-> store it via `BankIdSession::store_auth_payload` (mapping backend
-> failures to `Error::StorePayloadFailed`), and return
-> `StartAuthResponse`. `BankIdStrategy::start_signing` MUST perform the
-> same flow after standard-base64-encoding `user_visible_data` (with
-> `UserVisibleDataFormat::SimpleMarkdownV1`) and `non_user_visible_data`.
+> `AuthenticatePayload` with `end_user_ip`, `return_risk: Some(true)`, and
+> standard-base64-encoded optional `user_visible_data` and
+> `user_non_visible_data`, returning a `BankIdOrder` stamped with
+> `end_user_ip` and `start_time = Utc::now()`.
+> `BankIdStrategy::start_signing` MUST require
+> `OrderOptions::user_visible_data` (returning
+> `Error::MissingUserVisibleData` when absent) and submit a `SignPayload`
+> with `return_risk: Some(true)` and standard-base64-encoded data.
 >
-> Under the `redis` feature, `session::redis::Backend` MUST store
-> `BankIdAuthPayload` JSON at `trapezia/bankid/<order_ref>` with a
-> 60-second `EXAT` expiry, load it via `GET` (returning `KeyNotFound` if
-> absent), and delete it via `DEL`.
+> `BankIdStrategy::collect(&order, mode)` MUST verify that the returned
+> `orderRef` matches `order.order_ref` (`Error::OrderRefMismatch`). For
+> completed orders, it MUST refuse `Risk::High` with `Error::HighRisk`, and
+> when `mode == StartMode::SameDevice` it MUST refuse completions whose
+> `device.ip_address` fails to parse or differs canonically from
+> `order.end_user_ip` (`Error::DeviceIpMismatch`, canonicalizing
+> IPv4-mapped IPv6 addresses). `BankIdStrategy::cancel(&order)` MUST send a
+> BankID `cancel` request for `order.order_ref`.
 >
-> `BankIdStrategy::poll_authentication` MUST confirm the payload exists in
-> `BankIdSession` (`Error::NoAuthPayload` if missing) before calling
-> BankID `collect`. On `CollectResponse::Failed`, it MUST cancel the order
-> via BankID `cancel` and delete the stored payload
-> (`Error::DeletePayloadFailed` on deletion failure); on
-> `CollectResponse::Complete`, it MUST delete the stored payload before
-> returning `PollCollectResponse::Complete`; on `Pending` and `Error`, it
-> MUST leave the stored payload intact.
->
-> `Debug` implementations MUST redact sensitive fields as `"[REDACTED]"`:
-> `auto_start_token`, `order_ref`, `qr_start_token`, and `qr_start_secret`
-> on `BankIdAuthPayload`; `order_ref` and `auto_start_token` on
-> `StartAuthResponse`; and `completion_data` and `details` on
-> `PollCollectResponse`. `Error`'s `Debug` implementation MUST delegate to
-> `Display`.
+> `BankIdOrder` MUST keep `qr_start_secret` private and redact it as
+> `"[REDACTED]"` in its `Debug` implementation. Under the `redis` feature,
+> `session::redis::Backend` MUST implement `BankIdSession` by storing
+> `BankIdOrder` JSON at `trapezia/bankid/<order_ref>` with a 60-second
+> `EXAT` expiry, loading it via `GET` (returning `KeyNotFound` if absent),
+> and deleting it via `DEL`.
