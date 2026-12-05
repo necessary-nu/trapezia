@@ -1,6 +1,6 @@
 schema_version 7
 
-last_sync_at 2026-12-05T04:30:16.256474Z
+last_sync_at 2026-12-05T04:33:31.327448Z
 
 rule_versions (
     {id appauth.policy, version 0}
@@ -265,6 +265,13 @@ impl_evidence (
         {id passkey.store.records, version 0}
         {id passkey.store.redaction, version 0}
         {id passkey.store.revocation, version 0}
+    )}
+    {id pqc.passkey-agility, covered_rules (
+        pqc.passkey-agility
+    ), covered_claims (
+        {impl_name main, rule pqc.passkey-agility}
+    ), rule_versions_seen (
+        {id pqc.passkey-agility, version 0}
     )}
     {id pqc.tls-hybrid-kex, covered_rules (
         pqc.tls-hybrid-kex

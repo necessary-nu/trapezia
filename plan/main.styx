@@ -425,6 +425,14 @@ children (
                     main ([spec:trapezia:req:pqc.passkey-agility])
                 }
                 deps (pqc.strategy pgorm.passkey)
+                log (
+                    {
+                        at 2026-12-05T04:31:56.360426Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+                )
             }
 
             {

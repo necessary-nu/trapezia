@@ -19,6 +19,7 @@ use secrecy::{ExposeSecret, Secret};
 use serde::{de::DeserializeOwned, Serialize};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
+pub use webauthn_rs::prelude::COSEAlgorithm;
 use webauthn_rs::prelude::{
     CreationChallengeResponse, CredentialID, Passkey, PasskeyAuthentication, PasskeyRegistration,
     PublicKeyCredential, RegisterPublicKeyCredential, RequestChallengeResponse, Url, Webauthn,
@@ -33,6 +34,7 @@ use crate::{
     user::UserId,
 };
 
+// [spec:trapezia:req:pqc.passkey-agility]
 const SERIALIZATION_FORMAT: i16 = 1;
 const TOKEN_BYTES: usize = 32;
 const TOKEN_ENCODED_LEN: usize = 43;
@@ -105,7 +107,46 @@ impl CeremonyToken {
     }
 }
 
+/// Policy controlling which COSE credential signature algorithms may be enrolled.
+// [spec:trapezia:req:pqc.passkey-agility]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum AlgorithmPolicy {
+    /// Permit any non-deprecated algorithm accepted by `webauthn-rs`.
+    #[default]
+    AllowAnySecure,
+    /// Reject legacy RSA COSE algorithms (`RS*`, `PS*`, `INSECURE_RS1`), permitting modern
+    /// elliptic-curve and future post-quantum (e.g. ML-DSA / composite) COSE algorithms.
+    DisallowRsa,
+    /// Permit only the explicitly listed COSE algorithms.
+    Allowed(Vec<COSEAlgorithm>),
+}
+
+impl AlgorithmPolicy {
+    // [spec:trapezia:req:pqc.passkey-agility]
+    pub fn allows(&self, algorithm: COSEAlgorithm) -> bool {
+        match self {
+            Self::AllowAnySecure => !matches!(
+                algorithm,
+                COSEAlgorithm::INSECURE_RS1 | COSEAlgorithm::PinUvProtocol
+            ),
+            Self::DisallowRsa => !matches!(
+                algorithm,
+                COSEAlgorithm::RS256
+                    | COSEAlgorithm::RS384
+                    | COSEAlgorithm::RS512
+                    | COSEAlgorithm::PS256
+                    | COSEAlgorithm::PS384
+                    | COSEAlgorithm::PS512
+                    | COSEAlgorithm::INSECURE_RS1
+                    | COSEAlgorithm::PinUvProtocol
+            ),
+            Self::Allowed(allowed) => allowed.contains(&algorithm),
+        }
+    }
+}
+
 // [spec:trapezia:def:passkey.ceremony]
+// [spec:trapezia:req:pqc.passkey-agility]
 #[derive(Clone, Debug)]
 pub struct PasskeyConfig {
     rp_id: String,
@@ -114,6 +155,7 @@ pub struct PasskeyConfig {
     additional_origins: Vec<Url>,
     ceremony_ttl: Duration,
     authenticator_timeout: StdDuration,
+    algorithm_policy: AlgorithmPolicy,
 }
 
 impl PasskeyConfig {
@@ -125,6 +167,7 @@ impl PasskeyConfig {
             additional_origins: Vec::new(),
             ceremony_ttl: Duration::minutes(5),
             authenticator_timeout: StdDuration::from_secs(300),
+            algorithm_policy: AlgorithmPolicy::AllowAnySecure,
         }
     }
 
@@ -143,17 +186,44 @@ impl PasskeyConfig {
         self
     }
 
+    // [spec:trapezia:req:pqc.passkey-agility]
+    pub fn algorithm_policy(mut self, policy: AlgorithmPolicy) -> Self {
+        self.algorithm_policy = policy;
+        self
+    }
+
     // [spec:trapezia:req:passkey.ceremony.config]
+    // [spec:trapezia:req:pqc.passkey-agility]
     fn build(&self) -> Result<Webauthn, Error> {
         let ttl_seconds = self.ceremony_ttl.num_seconds();
+        let policy_invalid = match &self.algorithm_policy {
+            AlgorithmPolicy::Allowed(algs) => {
+                algs.is_empty()
+                    || algs.iter().any(|alg| {
+                        matches!(
+                            alg,
+                            COSEAlgorithm::INSECURE_RS1 | COSEAlgorithm::PinUvProtocol
+                        )
+                    })
+            }
+            AlgorithmPolicy::AllowAnySecure | AlgorithmPolicy::DisallowRsa => false,
+        };
+        let invalid_origin = std::iter::once(&self.primary_origin)
+            .chain(self.additional_origins.iter())
+            .any(|origin| {
+                origin.scheme() != "https"
+                    || origin.host_str().is_none()
+                    || !origin.username().is_empty()
+                    || origin.password().is_some()
+                    || origin.path() != "/"
+                    || origin.query().is_some()
+                    || origin.fragment().is_some()
+            });
         if !(MIN_CEREMONY_SECONDS..=MAX_CEREMONY_SECONDS).contains(&ttl_seconds)
             || self.rp_name.is_empty()
             || self.rp_name.len() > MAX_ACCOUNT_NAME_BYTES
-            || !is_exact_https_origin(&self.primary_origin)
-            || self
-                .additional_origins
-                .iter()
-                .any(|origin| !is_exact_https_origin(origin))
+            || invalid_origin
+            || policy_invalid
         {
             return Err(Error::InvalidConfiguration);
         }
@@ -527,6 +597,7 @@ pub struct PasskeyService<C, P, K = SystemClock> {
     passkeys: P,
     clock: K,
     ceremony_ttl: Duration,
+    algorithm_policy: AlgorithmPolicy,
 }
 
 impl<C, P> PasskeyService<C, P, SystemClock>
@@ -558,6 +629,7 @@ where
             passkeys,
             clock,
             ceremony_ttl: config.ceremony_ttl,
+            algorithm_policy: config.algorithm_policy,
         })
     }
 
@@ -565,6 +637,7 @@ where
     /// authenticated session or an independently verified enrollment grant, never a client-owned
     /// route or form field.
     // [spec:trapezia:req:passkey.ceremony.registration]
+    // [spec:trapezia:syn:passkey.ceremony.inputs]
     pub async fn start_registration(
         &self,
         user_id: UserId,
@@ -572,8 +645,13 @@ where
         display_name: &str,
         binding: CeremonyBinding,
     ) -> Result<RegistrationStart, Error> {
-        validate_account_name(username)?;
-        validate_account_name(display_name)?;
+        if username.is_empty()
+            || username.len() > MAX_ACCOUNT_NAME_BYTES
+            || display_name.is_empty()
+            || display_name.len() > MAX_ACCOUNT_NAME_BYTES
+        {
+            return Err(Error::RegistrationFailed);
+        }
         let handle = self
             .passkeys
             .ensure_user_handle(user_id)
@@ -616,6 +694,7 @@ where
     }
 
     // [spec:trapezia:req:passkey.ceremony.registration]
+    // [spec:trapezia:req:pqc.passkey-agility]
     pub async fn finish_registration(
         &self,
         ceremony_token: &str,
@@ -637,6 +716,9 @@ where
             .webauthn
             .finish_passkey_registration(response, &state)
             .map_err(|_| Error::RegistrationFailed)?;
+        if !self.algorithm_policy.allows(*passkey.cred_algorithm()) {
+            return Err(Error::RegistrationFailed);
+        }
         let id = PasskeyId::new(uuid::Uuid::new_v4());
         let credential_id = passkey.cred_id().as_slice().to_vec();
         let credential = encode_state(&passkey)?;
@@ -900,26 +982,6 @@ where
 }
 
 // [spec:trapezia:syn:passkey.ceremony.inputs]
-fn validate_account_name(value: &str) -> Result<(), Error> {
-    if value.is_empty() || value.len() > MAX_ACCOUNT_NAME_BYTES {
-        Err(Error::RegistrationFailed)
-    } else {
-        Ok(())
-    }
-}
-
-// [spec:trapezia:req:passkey.ceremony.config]
-fn is_exact_https_origin(origin: &Url) -> bool {
-    origin.scheme() == "https"
-        && origin.host_str().is_some()
-        && origin.username().is_empty()
-        && origin.password().is_none()
-        && origin.path() == "/"
-        && origin.query().is_none()
-        && origin.fragment().is_none()
-}
-
-// [spec:trapezia:syn:passkey.ceremony.inputs]
 fn validate_label(label: Option<&str>) -> Result<Option<String>, Error> {
     match label {
         Some(label) if label.is_empty() || label.len() > MAX_LABEL_BYTES => {
@@ -960,6 +1022,7 @@ fn decode_state<T: DeserializeOwned>(ceremony: &StoredCeremony) -> Result<T, Err
 }
 
 // [spec:trapezia:req:passkey.ceremony.state-codec]
+// [spec:trapezia:req:pqc.passkey-agility]
 fn decode_passkey(record: &StoredPasskey) -> Result<Passkey, Error> {
     if record.credential_format != SERIALIZATION_FORMAT || record.credential.len() > MAX_STATE_BYTES
     {
@@ -1499,6 +1562,7 @@ mod tests {
     }
 
     // [spec:trapezia:req:passkey.ceremony.config/test]
+    // [spec:trapezia:req:pqc.passkey-agility/test]
     #[test]
     fn configuration_rejects_dangerous_or_impractical_values() {
         let origin = Url::parse("https://login.example.com").unwrap();
@@ -1509,8 +1573,32 @@ mod tests {
             Err(Error::InvalidConfiguration)
         ));
 
-        let valid = PasskeyConfig::new("example.com", "Example", origin);
+        let valid = PasskeyConfig::new("example.com", "Example", origin.clone())
+            .algorithm_policy(AlgorithmPolicy::DisallowRsa);
         assert!(valid.build().is_ok());
+
+        assert!(AlgorithmPolicy::AllowAnySecure.allows(COSEAlgorithm::RS256));
+        assert!(!AlgorithmPolicy::AllowAnySecure.allows(COSEAlgorithm::INSECURE_RS1));
+        assert!(AlgorithmPolicy::DisallowRsa.allows(COSEAlgorithm::ES256));
+        assert!(AlgorithmPolicy::DisallowRsa.allows(COSEAlgorithm::EDDSA));
+        assert!(!AlgorithmPolicy::DisallowRsa.allows(COSEAlgorithm::RS256));
+        assert!(!AlgorithmPolicy::DisallowRsa.allows(COSEAlgorithm::PS256));
+        assert!(!AlgorithmPolicy::DisallowRsa.allows(COSEAlgorithm::INSECURE_RS1));
+        assert!(AlgorithmPolicy::Allowed(vec![COSEAlgorithm::EDDSA]).allows(COSEAlgorithm::EDDSA));
+        assert!(!AlgorithmPolicy::Allowed(vec![COSEAlgorithm::EDDSA]).allows(COSEAlgorithm::ES256));
+
+        let empty_policy = PasskeyConfig::new("example.com", "Example", origin.clone())
+            .algorithm_policy(AlgorithmPolicy::Allowed(Vec::new()));
+        assert!(matches!(
+            empty_policy.build(),
+            Err(Error::InvalidConfiguration)
+        ));
+        let insecure_policy = PasskeyConfig::new("example.com", "Example", origin)
+            .algorithm_policy(AlgorithmPolicy::Allowed(vec![COSEAlgorithm::INSECURE_RS1]));
+        assert!(matches!(
+            insecure_policy.build(),
+            Err(Error::InvalidConfiguration)
+        ));
 
         let insecure = PasskeyConfig::new(
             "example.com",
@@ -1608,13 +1696,15 @@ mod tests {
     // [spec:trapezia:req:passkey.ceremony.registration/test]
     // [spec:trapezia:req:passkey.ceremony.authentication/test]
     // [spec:trapezia:req:passkey.store.revocation/test]
+    // [spec:trapezia:req:pqc.passkey-agility/test]
     #[tokio::test]
     async fn software_passkey_completes_registration_and_authentication_once() {
         let origin = Url::parse("https://login.example.com").unwrap();
         let ceremonies = MemoryCeremonyStore::default();
         let passkeys = TestPasskeyStore::default();
         let service = PasskeyService::new(
-            PasskeyConfig::new("example.com", "Example", origin.clone()),
+            PasskeyConfig::new("example.com", "Example", origin.clone())
+                .algorithm_policy(AlgorithmPolicy::DisallowRsa),
             ceremonies,
             passkeys,
         )
@@ -1672,7 +1762,7 @@ mod tests {
             .unwrap();
         let authentication_token = authentication.ceremony_token.expose_secret().to_owned();
         let authentication_response = authenticator
-            .do_authentication(origin, authentication.options)
+            .do_authentication(origin.clone(), authentication.options)
             .unwrap();
         let authenticated = service
             .finish_authentication(&authentication_token, binding, &authentication_response)
@@ -1690,14 +1780,70 @@ mod tests {
             service.revoke_passkey(user_id, passkey.id).await,
             Err(Error::LastPasskey)
         ));
+
+        let mut second_authenticator = SoftPasskey::new(true);
+        let second_registration = service
+            .start_registration(user_id, "alice@example.com", "Alice", binding)
+            .await
+            .unwrap();
+        let second_response = second_authenticator
+            .do_registration(origin.clone(), second_registration.options)
+            .unwrap();
+        let second_passkey = service
+            .finish_registration(
+                second_registration.ceremony_token.expose_secret(),
+                binding,
+                &second_response,
+                Some("Migration passkey"),
+            )
+            .await
+            .unwrap();
+        assert_eq!(service.list_passkeys(user_id).await.unwrap().len(), 2);
+        assert!(service.revoke_passkey(user_id, passkey.id).await.unwrap());
+        assert!(matches!(
+            service.revoke_passkey(user_id, second_passkey.id).await,
+            Err(Error::LastPasskey)
+        ));
         assert!(service
-            .revoke_passkey_after_recovery(user_id, passkey.id)
+            .revoke_passkey_after_recovery(user_id, second_passkey.id)
             .await
             .unwrap());
         assert!(matches!(
             service.start_authentication(user_id, binding).await,
             Err(Error::AuthenticationFailed)
         ));
+
+        let strict_service = PasskeyService::new(
+            PasskeyConfig::new("example.com", "Example", origin.clone())
+                .algorithm_policy(AlgorithmPolicy::Allowed(vec![COSEAlgorithm::EDDSA])),
+            MemoryCeremonyStore::default(),
+            TestPasskeyStore::default(),
+        )
+        .unwrap();
+        let mut es256_authenticator = SoftPasskey::new(true);
+        let strict_start = strict_service
+            .start_registration(user_id, "alice@example.com", "Alice", binding)
+            .await
+            .unwrap();
+        let strict_response = es256_authenticator
+            .do_registration(origin, strict_start.options)
+            .unwrap();
+        assert!(matches!(
+            strict_service
+                .finish_registration(
+                    strict_start.ceremony_token.expose_secret(),
+                    binding,
+                    &strict_response,
+                    None,
+                )
+                .await,
+            Err(Error::RegistrationFailed)
+        ));
+        assert!(strict_service
+            .list_passkeys(user_id)
+            .await
+            .unwrap()
+            .is_empty());
     }
 
     // [spec:trapezia:req:passkey.ceremony.config/test]
