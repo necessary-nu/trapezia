@@ -8,7 +8,7 @@ Version 0.4 separates account identity from authentication credentials. `User` a
 contain no password material. `PgUsers` owns identity records, while `PgPasswords` owns the optional
 password credential for an identity. This permits passwordless users and prevents every future
 authentication method from inheriting password assumptions. Use their transactional methods with
-one SQLx transaction when creating an identity and its initial password together.
+one `pgorm` transaction when creating an identity and its initial password together.
 
 Apply `resources/postgres_users_v4_migration.sql` before upgrading an existing 0.3 database. It
 copies every existing password hash into `user_passwords` before removing `users.password_hash`.
@@ -68,7 +68,7 @@ connections before the credential expiry or on a shorter application-defined int
 Apply `resources/postgres_appauth_roles.sql`, then grant `trapezia_appauth_verifier` to the runtime
 login and `trapezia_appauth_manager` to a separate management login. Apply the conservative
 timeouts and fixed search path from `resources/postgres_appauth_login_settings.sql` to those login
-roles; PostgreSQL does not inherit settings from `NOLOGIN` group roles. Configure a finite SQLx
+roles; PostgreSQL does not inherit settings from `NOLOGIN` group roles. Configure a finite `pgorm`
 pool-acquisition timeout, require PostgreSQL TLS certificate verification in production, cap the
 `Authorization` header, and rate-limit failed authentication attempts at the service boundary. The
 token parser itself accepts exactly 96 ASCII bytes before performing any decoding. Deploy into a

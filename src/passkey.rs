@@ -1261,7 +1261,7 @@ impl PasskeyStore for PgPasskeys {
         match conn
             .transaction(async move |tx| -> Result<RevocationOutcome, PgError> {
                 tx.execute(
-                    "SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))",
+                    "SELECT pg_advisory_xact_lock(hashtextextended($1::uuid::text, 0))",
                     &[&*user_id],
                 )
                 .await?;

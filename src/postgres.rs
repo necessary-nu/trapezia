@@ -15,6 +15,7 @@ pub(crate) fn quote_identifier(identifier: &str) -> String {
 pub(crate) struct TimestampConversionError;
 
 impl TimestampConversionError {
+    #[cfg(any(feature = "passkey", test))]
     pub(crate) fn into_pgorm(self) -> pgorm::Error {
         pgorm::Error::Conversion {
             from: "timestamp",

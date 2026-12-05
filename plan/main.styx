@@ -352,6 +352,22 @@ children (
                 title "Verify pgorm port across feature matrices, cargo-deny, and Docker PG"
                 kind @test
                 deps (pgorm.identity pgorm.appauth pgorm.passkey)
+                sealed true
+                log (
+                    {
+                        at 2026-12-05T04:26:14.606168Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-05T04:28:40.742125Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
             }
         )
     }
