@@ -369,6 +369,13 @@ children (
                     }
                 )
             }
+
+            {
+                id pgorm.sync-upstream
+                title "Bump pinned pgorm rev after upstream driver/pool sync and verify suite"
+                kind @build
+                deps (pgorm.verify)
+            }
         )
     }
 
@@ -449,6 +456,29 @@ children (
                         author "brendan@necessary.nu"
                         kind @status
                         text "Todo → Doing (nplan start)"
+                    }
+                )
+            }
+
+            {
+                id pqc.bankid-aws-lc-rs
+                title "Bump bankid-rs to 2632e3023 (no-provider TLS, RP API v6.0) and drop ring"
+                kind @build
+                deps (pqc.tls-hybrid-kex)
+                sealed true
+                log (
+                    {
+                        at 2026-12-05T12:18:23.327073Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-05T12:20:35.221574Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
                     }
                 )
             }

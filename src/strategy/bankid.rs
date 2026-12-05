@@ -1,8 +1,8 @@
 use async_trait::async_trait;
 use bankid::config::Config;
 use bankid::model::{
-    AuthenticatePayload, AuthenticateResponse, CancelPayload, CollectResponse, SignPayload,
-    SignResponse, UserVisibleDataFormat,
+    AuthenticatePayload, AuthenticateResponse, CancelPayload, CollectResponse, OrderResponse,
+    SignPayload, SignResponse, UserVisibleDataFormat,
 };
 pub use bankid::{
     client::BankID,
@@ -67,59 +67,14 @@ pub struct AuthError {
 }
 
 // [spec:trapezia:req:bankid.strategy.lifecycle]
-impl TryFrom<AuthenticateResponse> for BankIdAuthPayload {
-    type Error = AuthError;
-
-    fn try_from(value: AuthenticateResponse) -> Result<Self, Self::Error> {
-        match value {
-            AuthenticateResponse::Success {
-                auto_start_token,
-                order_ref,
-                qr_start_token,
-                qr_start_secret,
-            } => Ok(Self {
-                auto_start_token,
-                order_ref,
-                qr_start_token,
-                qr_start_secret,
-                start_time: Utc::now(),
-            }),
-            AuthenticateResponse::Error {
-                error_code,
-                details,
-            } => Err(AuthError {
-                error_code,
-                details,
-            }),
-        }
-    }
-}
-
-// [spec:trapezia:req:bankid.strategy.lifecycle]
-impl TryFrom<SignResponse> for BankIdAuthPayload {
-    type Error = AuthError;
-
-    fn try_from(value: SignResponse) -> Result<Self, Self::Error> {
-        match value {
-            SignResponse::Success {
-                auto_start_token,
-                order_ref,
-                qr_start_token,
-                qr_start_secret,
-            } => Ok(Self {
-                auto_start_token,
-                order_ref,
-                qr_start_token,
-                qr_start_secret,
-                start_time: Utc::now(),
-            }),
-            SignResponse::Error {
-                error_code,
-                details,
-            } => Err(AuthError {
-                error_code,
-                details,
-            }),
+impl From<OrderResponse> for BankIdAuthPayload {
+    fn from(value: OrderResponse) -> Self {
+        Self {
+            auto_start_token: value.auto_start_token,
+            order_ref: value.order_ref,
+            qr_start_token: value.qr_start_token,
+            qr_start_secret: value.qr_start_secret,
+            start_time: Utc::now(),
         }
     }
 }
@@ -250,8 +205,11 @@ impl std::fmt::Debug for Error {
 impl From<bankid::client::Error> for Error {
     fn from(value: bankid::client::Error) -> Self {
         match value {
-            bankid::client::Error::InvalidJson(error, _) => Self::BankIdResponse(error),
+            bankid::client::Error::InvalidJson { source, .. } => Self::BankIdResponse(source),
             bankid::client::Error::Http(error) => Self::BankIdHttp(error),
+            bankid::client::Error::Api { .. }
+            | bankid::client::Error::Status { .. }
+            | bankid::client::Error::RefusedResponse { .. } => Self::Failed,
         }
     }
 }
@@ -314,6 +272,7 @@ where
 {
     // [spec:trapezia:def:bankid.strategy]
     pub fn new(session_backend: S, pem_data: &[u8]) -> Result<Self, bankid::client::InitError> {
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
         let identity = bankid::config::Identity::from_pem(pem_data)?;
         let config = Config::prod(identity);
 
@@ -341,11 +300,11 @@ where
             user_non_visible_data: Some(non_user_visible_data),
             user_visible_data_format: Some(UserVisibleDataFormat::SimpleMarkdownV1),
             requirement: None,
+            ..Default::default()
         };
 
         let response: SignResponse = self.client.sign(payload).await?;
-        let response: BankIdAuthPayload =
-            response.try_into().map_err(|_: AuthError| Error::Failed)?;
+        let response: BankIdAuthPayload = response.into();
         self.session_backend
             .store_auth_payload(&response)
             .await
@@ -365,11 +324,11 @@ where
         let payload = AuthenticatePayload {
             end_user_ip: ip_addr.to_string(),
             requirement: None,
+            ..Default::default()
         };
 
         let response: AuthenticateResponse = self.client.authenticate(payload).await?;
-        let response: BankIdAuthPayload =
-            response.try_into().map_err(|_: AuthError| Error::Failed)?;
+        let response: BankIdAuthPayload = response.into();
         self.session_backend
             .store_auth_payload(&response)
             .await
@@ -407,15 +366,14 @@ where
 
         let collect = match result {
             Ok(x) => x,
+            Err(bankid::client::Error::Api { error, .. }) => {
+                return Ok(PollCollectResponse::Error {
+                    code: error.error_code,
+                    details: error.details,
+                });
+            }
             Err(e) => {
-                match &e {
-                    bankid::client::Error::InvalidJson(e, _) => {
-                        tracing::error!(error=%e, "error parsing collect payload");
-                    }
-                    bankid::client::Error::Http(e) => {
-                        tracing::error!(error=%e, "error parsing collect payload");
-                    }
-                }
+                tracing::error!(error = %e, "error collecting BankID status");
                 return Err(e.into());
             }
         };
@@ -446,13 +404,6 @@ where
                     .map_err(|_| Error::DeletePayloadFailed)?;
                 Ok(PollCollectResponse::Complete { completion_data })
             }
-            CollectResponse::Error {
-                error_code,
-                details,
-            } => Ok(PollCollectResponse::Error {
-                code: error_code,
-                details,
-            }),
         }
     }
 }
