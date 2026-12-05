@@ -2,6 +2,127 @@
 
 Let the crab guard you.
 
+## User and credential architecture
+
+Version 0.4 separates account identity from authentication credentials. `User` and `NewUser`
+contain no password material. `PgUsers` owns identity records, while `PgPasswords` owns the optional
+password credential for an identity. This permits passwordless users and prevents every future
+authentication method from inheriting password assumptions. Use their transactional methods with
+one SQLx transaction when creating an identity and its initial password together.
+
+Apply `resources/postgres_users_v4_migration.sql` before upgrading an existing 0.3 database. It
+copies every existing password hash into `user_passwords` before removing `users.password_hash`.
+
+## Passkeys
+
+Enable the `passkey` feature for phishing-resistant WebAuthn authentication backed by the safe
+high-level `webauthn-rs` API. `PasskeyService` implements registration, username-first
+authentication, listing, renaming, and revocation. Successful authentication returns an
+`AuthenticatedUser` only after current credential state has been committed; the application then
+creates a fresh session through `SessionBackend`.
+
+The RP ID is permanent credential scope. Configure exact HTTPS origins, keep subdomain and arbitrary
+port matching disabled, and treat an RP ID change as a credential migration. Registration must be
+started from a recently authenticated session or an independently authorized enrollment grant.
+Bind every ceremony to that session or login-flow cookie with `CeremonyBinding`.
+
+The service accepts a server-resolved `UserId`; username lookup and HTTP rate limiting remain at the
+application boundary. It deliberately returns the same authentication failure for an account with
+no passkeys as for an invalid ceremony. Applications that require username-enumeration resistance
+must also normalize unknown-user handling at the preceding lookup step. Check account-disabled
+policy after `finish_authentication` and before minting the new session.
+
+`PgPasskeys` is the sole PostgreSQL implementation for passkey credentials and ceremony state.
+Ceremony state never enters a browser cookie: the browser receives a random 256-bit selector while
+PostgreSQL stores only its digest. Completion atomically consumes state with `DELETE ... RETURNING`,
+so concurrent replay has one winner. A wrong binding or purpose cannot consume the ceremony.
+
+Apply `resources/postgres_passkey_roles.sql` and grant `trapezia_passkey_runtime` to the deployment
+login. It can read and enroll credentials, update only lifecycle columns, and consume ceremonies;
+it cannot delete passkeys or rewrite their owner or credential ID.
+
+Credential IDs are globally unique, credentials are versioned during authentication updates, and
+revocation is soft. The safe revocation API refuses to remove the final passkey. The explicitly
+named recovery variant may remove it only after the caller has independently authorized recovery or
+confirmed another usable authentication method. Do not log ceremony tokens, browser responses, or
+serialized passkeys.
+
+## App authentication architecture
+
+Application credentials have one sealed authority: PostgreSQL. Redis is not consulted and there is
+no compatibility fallback or downstream-pluggable authority. `PgVerifier` is read-only and used by
+request-serving processes; `PgManager` creates, rotates, revokes, and disables credentials using a
+separate administrative pool.
+
+Applications and credentials are separate records. An application can have multiple overlapping
+credentials during rotation, and each credential can be revoked independently. Tokens use the
+versioned, fixed-size form `trapezia_app.v1.<credential UUID>.<256-bit secret>`. The complete token
+is returned only when a credential is created; PostgreSQL stores only its SHA-256 digest. Deliver
+the returned token once and do not log it.
+
+`Authenticator` is the only type that evaluates the digest, application state, credential expiry,
+revocation, audience, tenant, and required scopes or constructs an `AuthenticatedApp`. That result
+is request-scoped: do not cache it. Reauthenticate every request and reauthenticate long-lived
+connections before the credential expiry or on a shorter application-defined interval.
+
+Apply `resources/postgres_appauth_roles.sql`, then grant `trapezia_appauth_verifier` to the runtime
+login and `trapezia_appauth_manager` to a separate management login. Apply the conservative
+timeouts and fixed search path from `resources/postgres_appauth_login_settings.sql` to those login
+roles; PostgreSQL does not inherit settings from `NOLOGIN` group roles. Configure a finite SQLx
+pool-acquisition timeout, require PostgreSQL TLS certificate verification in production, cap the
+`Authorization` header, and rate-limit failed authentication attempts at the service boundary. The
+token parser itself accepts exactly 96 ASCII bytes before performing any decoding. Deploy into a
+schema where application roles cannot create objects; do not leave `CREATE` on that schema granted
+through PostgreSQL's `PUBLIC` role.
+
+Lifecycle operations and authentication decisions emit structured events under the
+`trapezia::audit` tracing target without tokens or digests. Route management events to durable,
+access-controlled audit storage and expose aggregate authentication-failure metrics.
+
+Redis TTLs remain appropriate for Redis-authoritative sessions and magic links. They are not used
+as application-credential policy.
+
+The app-auth schema in `resources/postgres_setup.sql` is intentionally incompatible with the old,
+unused `postgres_redis` compatibility backend. The migration in
+`resources/postgres_appauth_v3_migration.sql` succeeds only when the legacy table is empty; it fails
+closed if credentials exist so they can be explicitly rotated rather than silently copied.
+
+## Magic links and optional features
+
+Magic-link secrets are HMAC-SHA-256 authenticated with a required server-side key of at least 32
+bytes. Redis stores only the MAC, so a Redis snapshot cannot be used to recover or offline-check
+the numeric code. Keep that key outside Redis and rotate outstanding links when changing it.
+
+The default feature set is empty. Enable `redis` for the Redis session and magic-link adapter,
+`bankid` for BankID, and `passkey` for WebAuthn passkeys. Keeping unused integrations disabled
+reduces the compiled dependency surface.
+
+## Dependency policy
+
+`deny.toml` defines the accepted licenses and the single pinned Git dependency. CI tests maximal
+and minimal feature sets, runs strict Clippy, exercises the live PostgreSQL contract and database
+permissions, and enforces the complete cargo-deny policy. The identity/credential split and passkey
+schema are versioned as 0.4.
+
+`webauthn-rs` 0.6.2 transitively contains the RustCrypto `rsa` implementation covered by
+RUSTSEC-2023-0071. Trapezia's relying-party path uses RSA public-key signature verification only and
+performs no affected RSA private-key operation. `deny.toml` records that narrow exception so it is
+visible and removable when the dependency drops `rsa` or a patched release exists.
+
+## Testing
+
+Run the complete PostgreSQL contract suite with:
+
+```console
+bash scripts/test_postgres_docker.sh
+```
+
+The runner requires Docker but does not require PostgreSQL client tools on the host. It starts an
+isolated PostgreSQL 16 container on a random loopback port, applies the production schemas and
+least-privilege roles, runs the application-auth and passkey integration tests, exercises both
+database migrations, and removes the container on success or failure. Set
+`TRAPEZIA_POSTGRES_IMAGE` to test against another PostgreSQL image.
+
 ## License
 
 Licensed under either of these:

@@ -1,26 +1,23 @@
-use std::convert::TryFrom;
-
 use argon2::{
-    password_hash::{Salt, SaltString},
-    Argon2, Params, PasswordHash, PasswordHasher, PasswordVerifier,
+    password_hash::SaltString, Argon2, Params, PasswordHash, PasswordHasher, PasswordVerifier,
 };
-use secrecy::Secret;
+use secrecy::{ExposeSecret, Secret};
+
+const MAX_PASSWORD_BYTES: usize = 1_024;
 
 pub trait Strategy: Send + Sync {
     fn generate_password_hash(&self, input: &str) -> Result<Secret<String>, Error>;
     fn verify_password(&self, hash: &str, input: &str) -> Result<bool, Error>;
 }
 
-#[derive(Debug, Clone)]
 pub struct Argon2idStrategy {
     /// Goes with a salt. A shared salt that is mixed into all password hashing to ensure that if
     /// the database is leaked, without this extra piece, brute forcing is going to be
     /// effectively impossible.
     ///
-    /// TODO: fix this with Secret.
-    pepper: Vec<u8>,
+    pepper: Secret<Vec<u8>>,
 
-    /// Memory to use in megabytes. Minimum is 15MB.
+    /// Memory to use in mebibytes. Minimum is 19 MiB.
     memory_mib: u32,
 
     /// Iteration count. Minimum is 2.
@@ -30,13 +27,38 @@ pub struct Argon2idStrategy {
     parallelism_degree: u32,
 }
 
+impl Clone for Argon2idStrategy {
+    fn clone(&self) -> Self {
+        Self {
+            pepper: Secret::new(self.pepper.expose_secret().clone()),
+            memory_mib: self.memory_mib,
+            iteration_count: self.iteration_count,
+            parallelism_degree: self.parallelism_degree,
+        }
+    }
+}
+
+impl std::fmt::Debug for Argon2idStrategy {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Argon2idStrategy")
+            .field("pepper", &"[REDACTED]")
+            .field("memory_mib", &self.memory_mib)
+            .field("iteration_count", &self.iteration_count)
+            .field("parallelism_degree", &self.parallelism_degree)
+            .finish()
+    }
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("Provided pepper is too weak. Minimum size: 8")]
+    #[error("Provided pepper is too weak. Minimum size: 32 bytes")]
     PepperTooWeak,
 
-    #[error("Memory use is too weak. Minimum size: 15 MiB")]
+    #[error("Memory use is too weak. Minimum size: 19 MiB")]
     MemoryUseTooWeak,
+
+    #[error("Memory use is too large")]
+    MemoryUseTooLarge,
 
     #[error("Too few iterations. Minimum: 2")]
     IterationTooWeak,
@@ -46,6 +68,9 @@ pub enum Error {
 
     #[error("Password must be at least 8 characters.")]
     PasswordTooShort,
+
+    #[error("Password must contain at most {MAX_PASSWORD_BYTES} encoded bytes.")]
+    PasswordTooLong,
 
     #[error("A strategy function has been misused")]
     Strategy(#[from] Box<dyn std::error::Error + Send + Sync>),
@@ -58,11 +83,11 @@ impl Argon2idStrategy {
         iteration_count: u32,
         parallelism_degree: u32,
     ) -> Result<Self, Error> {
-        if pepper.len() < 8 {
+        if pepper.len() < 32 {
             return Err(Error::PepperTooWeak);
         }
 
-        if memory_mib < 15 {
+        if memory_mib < 19 {
             return Err(Error::MemoryUseTooWeak);
         }
 
@@ -75,7 +100,7 @@ impl Argon2idStrategy {
         }
 
         Ok(Self {
-            pepper,
+            pepper: Secret::new(pepper),
             memory_mib,
             iteration_count,
             parallelism_degree,
@@ -84,20 +109,26 @@ impl Argon2idStrategy {
 }
 
 impl Argon2idStrategy {
-    fn argon2_instance(&self) -> Argon2<'_> {
-        Argon2::new_with_secret(
-            &self.pepper,
-            Default::default(),
-            Default::default(),
-            Params::new(
-                self.memory_mib * 1024,
-                self.iteration_count,
-                self.parallelism_degree,
-                None,
-            )
-            .unwrap(),
+    fn argon2_instance(&self) -> Result<Argon2<'_>, Error> {
+        let memory_kib = self
+            .memory_mib
+            .checked_mul(1024)
+            .ok_or(Error::MemoryUseTooLarge)?;
+        let params = Params::new(
+            memory_kib,
+            self.iteration_count,
+            self.parallelism_degree,
+            None,
         )
-        .unwrap()
+        .map_err(|e| Error::Strategy(Box::new(e)))?;
+
+        Argon2::new_with_secret(
+            self.pepper.expose_secret(),
+            Default::default(),
+            Default::default(),
+            params,
+        )
+        .map_err(|e| Error::Strategy(Box::new(e)))
     }
 }
 
@@ -111,15 +142,18 @@ pub mod argon2id {
 
 impl Strategy for Argon2idStrategy {
     fn generate_password_hash(&self, input: &str) -> Result<Secret<String>, Error> {
-        if input.len() < 8 {
+        if input.len() > MAX_PASSWORD_BYTES {
+            return Err(Error::PasswordTooLong);
+        }
+        if input.chars().count() < 8 {
             return Err(Error::PasswordTooShort);
         }
 
-        let argon2 = self.argon2_instance();
+        let argon2 = self.argon2_instance()?;
         let salt = SaltString::generate(&mut rand::thread_rng());
 
         let result = argon2
-            .hash_password(input.as_bytes(), Salt::try_from(salt.as_ref()).unwrap())
+            .hash_password(input.as_bytes(), salt.as_salt())
             .map_err(|e| Error::Strategy(Box::new(e)))?
             .to_string();
 
@@ -127,7 +161,10 @@ impl Strategy for Argon2idStrategy {
     }
 
     fn verify_password(&self, hash: &str, input: &str) -> Result<bool, Error> {
-        let argon2 = self.argon2_instance();
+        if input.len() > MAX_PASSWORD_BYTES {
+            return Err(Error::PasswordTooLong);
+        }
+        let argon2 = self.argon2_instance()?;
 
         let hash = PasswordHash::new(hash).map_err(|e| Error::Strategy(Box::new(e)))?;
         match argon2.verify_password(input.as_bytes(), &hash) {
@@ -148,9 +185,9 @@ mod tests {
 
     #[test]
     fn generate_password() {
-        let strat = Argon2idStrategy::new("hello pepper is my friend".into(), 15, 4, 1).unwrap();
+        let strat =
+            Argon2idStrategy::new("hello pepper is my friend and yours".into(), 19, 4, 1).unwrap();
         let result = strat.generate_password_hash("this is my password").unwrap();
-        println!("{}", result.expose_secret());
 
         assert!(strat
             .verify_password(result.expose_secret(), "this is my password")
@@ -158,5 +195,37 @@ mod tests {
         assert!(!strat
             .verify_password(result.expose_secret(), "this is not my password")
             .unwrap());
+    }
+
+    #[test]
+    fn debug_does_not_expose_pepper() {
+        let pepper = "hello pepper is my friend and yours";
+        let strat = Argon2idStrategy::new(pepper.into(), 19, 4, 1).unwrap();
+
+        assert!(!format!("{strat:?}").contains(pepper));
+    }
+
+    #[test]
+    fn password_minimum_counts_characters_not_utf8_bytes() {
+        let strat =
+            Argon2idStrategy::new("hello pepper is my friend and yours".into(), 19, 2, 1).unwrap();
+
+        assert!(strat.generate_password_hash("åååå").is_err());
+    }
+
+    #[test]
+    fn password_input_is_bounded_before_hashing() {
+        let strat =
+            Argon2idStrategy::new("hello pepper is my friend and yours".into(), 19, 2, 1).unwrap();
+        let oversized = "x".repeat(super::MAX_PASSWORD_BYTES + 1);
+
+        assert!(matches!(
+            strat.generate_password_hash(&oversized),
+            Err(super::Error::PasswordTooLong)
+        ));
+        assert!(matches!(
+            strat.verify_password("not parsed", &oversized),
+            Err(super::Error::PasswordTooLong)
+        ));
     }
 }

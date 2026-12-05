@@ -1,0 +1,33 @@
+[graph]
+all-features = true
+
+[advisories]
+yanked = "deny"
+# webauthn-rs uses rsa only to verify authenticator and attestation signatures. Trapezia performs
+# no RSA private-key operation, which is the operation affected by the Marvin timing advisory.
+# Remove this exception if webauthn-rs removes rsa or a patched rsa release becomes available.
+ignore = ["RUSTSEC-2023-0071"]
+
+[licenses]
+confidence-threshold = 0.93
+allow = [
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-git = ["https://github.com/necessary-nu/bankid-rs"]

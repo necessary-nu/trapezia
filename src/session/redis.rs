@@ -9,11 +9,21 @@ use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use super::SessionId;
 use crate::PREFIX;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Session<D: Clone> {
     pub id: SessionId,
     pub data: D,
     pub expires_at: DateTime<Utc>,
+}
+
+impl<D: Clone> std::fmt::Debug for Session<D> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Session")
+            .field("id", &"[REDACTED]")
+            .field("data", &"[REDACTED]")
+            .field("expires_at", &self.expires_at)
+            .finish()
+    }
 }
 
 pub struct Backend<D: Clone> {
@@ -50,14 +60,14 @@ pub enum Error {
     #[error("Json parsing error")]
     Json(#[from] serde_json::Error),
 
-    #[error("Key {0} not found")]
-    KeyNotFound(String),
+    #[error("Key not found")]
+    KeyNotFound,
 
-    #[error("Key {0} has missing TTL")]
-    MissingTtl(String),
+    #[error("Key has missing TTL")]
+    MissingTtl,
 
-    #[error("An error occurred: {0}")]
-    Custom(String),
+    #[error("Key has invalid TTL")]
+    InvalidTtl,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -65,6 +75,7 @@ pub enum Ttl {
     Seconds(u64),
     NoExpiry,
     NotFound,
+    Invalid,
 }
 
 impl From<i64> for Ttl {
@@ -72,7 +83,8 @@ impl From<i64> for Ttl {
         match value {
             -2 => Ttl::NotFound,
             -1 => Ttl::NoExpiry,
-            _ => Ttl::Seconds(value as u64),
+            0.. => Ttl::Seconds(value as u64),
+            _ => Ttl::Invalid,
         }
     }
 }
@@ -106,10 +118,10 @@ where
         };
         redis::cmd("SET")
             .arg(format!("{PREFIX}/session/{}", session_id))
-            .arg(serde_json::to_string(&session.data).unwrap())
+            .arg(serde_json::to_string(&session.data)?)
             .arg("EXAT")
             .arg(expires_at.timestamp())
-            .query_async(&mut conn)
+            .query_async::<_, ()>(&mut conn)
             .await?;
         Ok(session)
     }
@@ -149,20 +161,25 @@ where
 
         let ttl = match ttl {
             Ttl::Seconds(ttl) => ttl,
-            Ttl::NoExpiry => return Err(Error::MissingTtl(session_key)),
-            Ttl::NotFound => return Err(Error::KeyNotFound(session_key)),
+            Ttl::NoExpiry => return Err(Error::MissingTtl),
+            Ttl::NotFound => return Err(Error::KeyNotFound),
+            Ttl::Invalid => return Err(Error::InvalidTtl),
         };
 
         let Some(session_data) = session_data else {
-            return Err(Error::KeyNotFound(session_key));
+            return Err(Error::KeyNotFound);
         };
+        let ttl = i64::try_from(ttl).map_err(|_| Error::InvalidTtl)?;
 
         let data = serde_json::from_str(&session_data)?;
 
+        let expires_at = Utc::now()
+            .checked_add_signed(Duration::seconds(ttl))
+            .ok_or(Error::InvalidTtl)?;
         let session = Session {
             id,
             data,
-            expires_at: Utc::now() + Duration::seconds(ttl.try_into().unwrap()),
+            expires_at,
         };
 
         Ok(session)
@@ -177,7 +194,7 @@ where
         let mut conn = self.pool.get().await?;
         redis::cmd("DEL")
             .arg(format!("{PREFIX}/session/{}", session))
-            .query_async(&mut conn)
+            .query_async::<_, ()>(&mut conn)
             .await?;
         Ok(())
     }

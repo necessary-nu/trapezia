@@ -1,9 +1,4 @@
 /target
 
 
-# Added by cargo
-#
-# already existing elements were commented out
-
-#/target
-Cargo.lock
+# Cargo.lock is committed so CI and dependency-policy checks use a reproducible graph.

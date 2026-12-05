@@ -5,6 +5,7 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 pub mod memory;
+#[cfg(feature = "redis")]
 pub mod redis;
 
 #[nova::newtype(sqlx, serde, copy)]

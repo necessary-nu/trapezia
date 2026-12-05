@@ -93,9 +93,7 @@ impl Eq for AsciiUsername {}
 impl PartialOrd for AsciiUsername {
     #[inline]
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        self.0
-            .to_ascii_lowercase()
-            .partial_cmp(&other.0.to_ascii_lowercase())
+        Some(self.cmp(other))
     }
 }
 

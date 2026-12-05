@@ -1,6 +1,6 @@
 use std::{convert::TryFrom, fmt::Display, hash::Hash, ops::Deref, str::FromStr};
 
-use validator::validate_email;
+use validator::ValidateEmail;
 
 use super::{Username, UsernameType};
 
@@ -49,7 +49,7 @@ impl FromStr for EmailUsername {
             return Err(TryIntoEmailUsernameError::UsernameTooLong);
         }
 
-        if !validate_email(value) {
+        if !value.validate_email() {
             return Err(TryIntoEmailUsernameError::NotValidEmail);
         }
 
@@ -85,9 +85,7 @@ impl Eq for EmailUsername {}
 impl PartialOrd for EmailUsername {
     #[inline]
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        self.0
-            .to_ascii_lowercase()
-            .partial_cmp(&other.0.to_ascii_lowercase())
+        Some(self.cmp(other))
     }
 }
 

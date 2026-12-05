@@ -10,9 +10,11 @@ pub use bankid::{
     model::{CollectPayload, CompletionData},
 };
 use chrono::{DateTime, Duration, Utc};
+#[cfg(feature = "redis")]
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+#[cfg(feature = "redis")]
 use crate::PREFIX;
 
 #[nova::newtype(serde)]
@@ -29,15 +31,28 @@ pub struct BankIdStrategy<S: BankIdSession> {
 pub trait BankIdSession: SessionBackend {
     async fn store_auth_payload(&self, payload: &BankIdAuthPayload) -> Result<(), Self::Error>;
     async fn auth_payload(&self, order_ref: &str) -> Result<BankIdAuthPayload, Self::Error>;
+    async fn delete_auth_payload(&self, order_ref: &str) -> Result<(), Self::Error>;
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct BankIdAuthPayload {
     pub auto_start_token: String,
     pub order_ref: String,
     pub qr_start_token: String,
     pub qr_start_secret: String,
     pub start_time: DateTime<Utc>,
+}
+
+impl std::fmt::Debug for BankIdAuthPayload {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("BankIdAuthPayload")
+            .field("auto_start_token", &"[REDACTED]")
+            .field("order_ref", &"[REDACTED]")
+            .field("qr_start_token", &"[REDACTED]")
+            .field("qr_start_secret", &"[REDACTED]")
+            .field("start_time", &self.start_time)
+            .finish()
+    }
 }
 
 pub struct AuthError {
@@ -102,6 +117,7 @@ impl TryFrom<SignResponse> for BankIdAuthPayload {
 }
 
 #[async_trait]
+#[cfg(feature = "redis")]
 impl<U> BankIdSession for crate::session::redis::Backend<U>
 where
     U: Clone + Serialize + DeserializeOwned + Send + Sync,
@@ -112,11 +128,11 @@ where
         let expires_at = start_time + Duration::seconds(60);
 
         redis::cmd("SET")
-            .arg(format!("{PREFIX}/bankid/{}", &payload.order_ref))
-            .arg(serde_json::to_string(&payload).unwrap())
+            .arg(format!("{PREFIX}/bankid/{}", payload.order_ref))
+            .arg(serde_json::to_string(&payload)?)
             .arg("EXAT")
             .arg(expires_at.timestamp())
-            .query_async(&mut conn)
+            .query_async::<_, ()>(&mut conn)
             .await?;
         Ok(())
     }
@@ -129,10 +145,19 @@ where
             .query_async(&mut conn)
             .await?;
         let Some(result) = result else {
-            return Err(crate::session::redis::Error::KeyNotFound(order_ref_key));
+            return Err(crate::session::redis::Error::KeyNotFound);
         };
         let payload: BankIdAuthPayload = serde_json::from_str(&result)?;
         Ok(payload)
+    }
+
+    async fn delete_auth_payload(&self, order_ref: &str) -> Result<(), Self::Error> {
+        let mut conn = self.pool.get().await?;
+        redis::cmd("DEL")
+            .arg(format!("{PREFIX}/bankid/{order_ref}"))
+            .query_async::<_, ()>(&mut conn)
+            .await?;
+        Ok(())
     }
 }
 
@@ -156,7 +181,8 @@ fn generate_bankid_hmac(payload: &BankIdAuthPayload) -> Result<String, Error> {
     }
     let qr_time = qr_time.to_string();
 
-    let mut hmac = HmacSha256::new_from_slice(qr_start_secret.as_bytes()).unwrap();
+    let mut hmac = HmacSha256::new_from_slice(qr_start_secret.as_bytes())
+        .map_err(|_| Error::InvalidQrSecret)?;
     hmac.update(qr_time.as_bytes());
     let hmac = hmac.finalize();
     let hmac = hmac.into_bytes();
@@ -164,16 +190,19 @@ fn generate_bankid_hmac(payload: &BankIdAuthPayload) -> Result<String, Error> {
     Ok(format!("bankid.{qr_start_token}.{qr_time}.{hmac:064x}"))
 }
 
-#[derive(Debug, thiserror::Error)]
+#[derive(thiserror::Error)]
 pub enum Error {
     #[error("An invalid person number was provider")]
     InvalidPn,
 
-    #[error("An error occurred with BankID: {0}")]
-    BankId(#[from] bankid::client::Error),
+    #[error("BankID request failed")]
+    BankIdHttp(#[source] bankid::error::Error),
+
+    #[error("BankID returned an invalid response")]
+    BankIdResponse(#[source] serde_json::Error),
 
     #[error("Authentication failed")]
-    Failed(String),
+    Failed,
 
     #[error("Authentication timed out")]
     TimedOut,
@@ -192,15 +221,45 @@ pub enum Error {
 
     #[error("Time has drifted, invalidating the QR code.")]
     QrCodeTimeDrift,
+
+    #[error("The QR secret is invalid")]
+    InvalidQrSecret,
+
+    #[error("Removing the authentication payload from the session store failed")]
+    DeletePayloadFailed,
 }
 
-#[derive(Debug, Clone, Serialize)]
+impl std::fmt::Debug for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        std::fmt::Display::fmt(self, f)
+    }
+}
+
+impl From<bankid::client::Error> for Error {
+    fn from(value: bankid::client::Error) -> Self {
+        match value {
+            bankid::client::Error::InvalidJson(error, _) => Self::BankIdResponse(error),
+            bankid::client::Error::Http(error) => Self::BankIdHttp(error),
+        }
+    }
+}
+
+#[derive(Clone, Serialize)]
 pub struct StartAuthResponse {
     pub order_ref: String,
     pub auto_start_token: String,
 }
 
-#[derive(Debug, serde::Serialize)]
+impl std::fmt::Debug for StartAuthResponse {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StartAuthResponse")
+            .field("order_ref", &"[REDACTED]")
+            .field("auto_start_token", &"[REDACTED]")
+            .finish()
+    }
+}
+
+#[derive(serde::Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum PollCollectResponse {
     Pending { hint_code: String },
@@ -209,16 +268,40 @@ pub enum PollCollectResponse {
     Error { code: String, details: String },
 }
 
+impl std::fmt::Debug for PollCollectResponse {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Pending { hint_code } => f
+                .debug_struct("Pending")
+                .field("hint_code", hint_code)
+                .finish(),
+            Self::Complete { .. } => f
+                .debug_struct("Complete")
+                .field("completion_data", &"[REDACTED]")
+                .finish(),
+            Self::Failed { hint_code } => f
+                .debug_struct("Failed")
+                .field("hint_code", hint_code)
+                .finish(),
+            Self::Error { code, .. } => f
+                .debug_struct("Error")
+                .field("code", code)
+                .field("details", &"[REDACTED]")
+                .finish(),
+        }
+    }
+}
+
 impl<S> BankIdStrategy<S>
 where
     S: BankIdSession,
 {
-    pub fn new(session_backend: S, pem_data: &[u8]) -> Result<Self, bankid::error::Error> {
+    pub fn new(session_backend: S, pem_data: &[u8]) -> Result<Self, bankid::client::InitError> {
         let identity = bankid::config::Identity::from_pem(pem_data)?;
         let config = Config::prod(identity);
 
         Ok(Self {
-            client: BankID::new(config).unwrap(),
+            client: BankID::new(config)?,
             session_backend,
         })
     }
@@ -243,9 +326,8 @@ where
         };
 
         let response: SignResponse = self.client.sign(payload).await?;
-        let response: BankIdAuthPayload = response
-            .try_into()
-            .map_err(|e: AuthError| Error::Failed(e.details))?;
+        let response: BankIdAuthPayload =
+            response.try_into().map_err(|_: AuthError| Error::Failed)?;
         self.session_backend
             .store_auth_payload(&response)
             .await
@@ -267,9 +349,8 @@ where
         };
 
         let response: AuthenticateResponse = self.client.authenticate(payload).await?;
-        let response: BankIdAuthPayload = response
-            .try_into()
-            .map_err(|e: AuthError| Error::Failed(e.details))?;
+        let response: BankIdAuthPayload =
+            response.try_into().map_err(|_: AuthError| Error::Failed)?;
         self.session_backend
             .store_auth_payload(&response)
             .await
@@ -291,6 +372,11 @@ where
     }
 
     pub async fn poll_authentication(&self, order_ref: &str) -> Result<PollCollectResponse, Error> {
+        self.session_backend
+            .auth_payload(order_ref)
+            .await
+            .map_err(|_| Error::NoAuthPayload)?;
+
         let result = self
             .client
             .collect(CollectPayload {
@@ -302,8 +388,8 @@ where
             Ok(x) => x,
             Err(e) => {
                 match &e {
-                    bankid::client::Error::InvalidJson(e, body) => {
-                        tracing::error!(error=%e, body=body, "error parsing collect payload");
+                    bankid::client::Error::InvalidJson(e, _) => {
+                        tracing::error!(error=%e, "error parsing collect payload");
                     }
                     bankid::client::Error::Http(e) => {
                         tracing::error!(error=%e, "error parsing collect payload");
@@ -323,12 +409,22 @@ where
                         order_ref: order_ref.to_string(),
                     })
                     .await?;
+                self.session_backend
+                    .delete_auth_payload(order_ref)
+                    .await
+                    .map_err(|_| Error::DeletePayloadFailed)?;
 
                 Ok(PollCollectResponse::Failed { hint_code })
             }
             CollectResponse::Complete {
                 completion_data, ..
-            } => Ok(PollCollectResponse::Complete { completion_data }),
+            } => {
+                self.session_backend
+                    .delete_auth_payload(order_ref)
+                    .await
+                    .map_err(|_| Error::DeletePayloadFailed)?;
+                Ok(PollCollectResponse::Complete { completion_data })
+            }
             CollectResponse::Error {
                 error_code,
                 details,
