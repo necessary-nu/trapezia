@@ -120,7 +120,7 @@ bash scripts/test_postgres_docker.sh
 ```
 
 The runner requires Docker but does not require PostgreSQL client tools on the host. It starts an
-isolated PostgreSQL 16 container on a random loopback port, applies the production schemas and
+isolated PostgreSQL 19 container on a random loopback port, applies the production schemas and
 least-privilege roles, runs the application-auth and passkey integration tests, exercises both
 database migrations, and removes the container on success or failure. Set
 `TRAPEZIA_POSTGRES_IMAGE` to test against another PostgreSQL image.

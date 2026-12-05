@@ -76,6 +76,7 @@ derived_priorities (
     {id identity.user, priority 1, derived_at 2026-12-05T02:52:02.816915Z}
     {id identity.username, priority 0, derived_at 2026-12-05T02:52:02.816915Z}
     {id infra.ci-harness, priority 0, derived_at 2026-12-05T02:52:02.816915Z}
+    {id infra.postgres-19, priority 0, derived_at 2026-12-05T13:08:25.436027Z}
     {id infra.postgres-schema, priority 0, derived_at 2026-12-05T02:52:02.816915Z}
     {id passkey.ceremony, priority 2, derived_at 2026-12-05T02:52:02.816915Z}
     {id passkey.storage, priority 3, derived_at 2026-12-05T02:52:02.816915Z}
@@ -109,6 +110,7 @@ assertions (
     {id pgorm.verify, kind @complete, author "brendan@necessary.nu", at 2026-12-05T04:28:40.742125Z}
     {id pqc.bankid-aws-lc-rs, kind @complete, author "brendan@necessary.nu", at 2026-12-05T12:20:35.221574Z}
     {id pgorm.sync-upstream, kind @complete, author "brendan@necessary.nu", at 2026-12-05T12:51:53.863851Z}
+    {id infra.postgres-19, kind @complete, author "brendan@necessary.nu", at 2026-12-05T13:08:16.636914Z}
 )
 
 impl_evidence (

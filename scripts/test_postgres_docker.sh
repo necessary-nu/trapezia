@@ -5,7 +5,7 @@ script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 repository_root="$(cd -- "${script_dir}/.." && pwd)"
 cd "$repository_root"
 
-postgres_image="${TRAPEZIA_POSTGRES_IMAGE:-postgres:16}"
+postgres_image="${TRAPEZIA_POSTGRES_IMAGE:-postgres:19}"
 container_name="trapezia-postgres-test-${PPID}-$$-${RANDOM}"
 container_started=false
 
@@ -35,7 +35,7 @@ docker run --detach --rm \
 container_started=true
 
 for attempt in {1..60}; do
-  if docker exec "$container_name" pg_isready --username postgres --dbname postgres \
+  if docker exec "$container_name" pg_isready --host 127.0.0.1 --username postgres --dbname postgres \
     >/dev/null 2>&1; then
     break
   fi

@@ -225,6 +225,28 @@ children (
                 id infra.ci-harness
                 title "CI workflow, dependency policy, and Docker test scripts"
             }
+
+            {
+                id infra.postgres-19
+                title "Target PostgreSQL 19 in Docker integration harness and docs"
+                kind @ci
+                sealed true
+                log (
+                    {
+                        at 2026-12-05T13:07:35.035418Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-05T13:08:16.636914Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
+            }
         )
     }
 
