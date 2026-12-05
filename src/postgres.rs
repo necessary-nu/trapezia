@@ -10,12 +10,20 @@ pub(crate) fn quote_identifier(identifier: &str) -> String {
         .join(".")
 }
 
-#[allow(dead_code)]
 #[derive(Debug, thiserror::Error)]
 #[error("timestamp is outside supported range")]
 pub(crate) struct TimestampConversionError;
 
-#[allow(dead_code)]
+impl TimestampConversionError {
+    pub(crate) fn into_pgorm(self) -> pgorm::Error {
+        pgorm::Error::Conversion {
+            from: "timestamp",
+            into: "DateTime<Utc>",
+            source: Box::new(self),
+        }
+    }
+}
+
 pub(crate) fn chrono_to_jiff(
     value: DateTime<Utc>,
 ) -> Result<jiff::Timestamp, TimestampConversionError> {
@@ -24,14 +32,12 @@ pub(crate) fn chrono_to_jiff(
     jiff::Timestamp::new(value.timestamp(), subsec_nanos).map_err(|_| TimestampConversionError)
 }
 
-#[allow(dead_code)]
 pub(crate) fn option_chrono_to_jiff(
     value: Option<DateTime<Utc>>,
 ) -> Result<Option<jiff::Timestamp>, TimestampConversionError> {
     value.map(chrono_to_jiff).transpose()
 }
 
-#[allow(dead_code)]
 pub(crate) fn jiff_to_chrono(
     value: jiff::Timestamp,
 ) -> Result<DateTime<Utc>, TimestampConversionError> {
@@ -40,7 +46,6 @@ pub(crate) fn jiff_to_chrono(
     DateTime::from_timestamp(value.as_second(), subsec_nanos).ok_or(TimestampConversionError)
 }
 
-#[allow(dead_code)]
 pub(crate) fn option_jiff_to_chrono(
     value: Option<jiff::Timestamp>,
 ) -> Result<Option<DateTime<Utc>>, TimestampConversionError> {
@@ -252,10 +257,12 @@ mod tests {
 
     use super::{
         chrono_to_jiff, jiff_to_chrono, option_chrono_to_jiff, option_jiff_to_chrono,
-        quote_identifier,
+        quote_identifier, TimestampConversionError,
     };
+    #[cfg(feature = "passkey")]
+    use crate::passkey::PasskeyId;
     use crate::{
-        session::SessionId,
+        session::{PasswordResetId, SessionId},
         user::UserId,
         username::{ascii::AsciiUsername, email::EmailUsername},
     };
@@ -289,6 +296,19 @@ mod tests {
         assert_eq!(option_chrono_to_jiff(Some(dt)).unwrap(), Some(ts));
         assert_eq!(option_jiff_to_chrono(None).unwrap(), None);
         assert_eq!(option_jiff_to_chrono(Some(ts)).unwrap(), Some(dt));
+
+        let out_of_range = chrono::Utc
+            .with_ymd_and_hms(10_000, 1, 1, 0, 0, 0)
+            .single()
+            .unwrap();
+        let err = chrono_to_jiff(out_of_range).unwrap_err();
+        let pg_err = err.into_pgorm();
+        assert!(matches!(pg_err, pgorm::Error::Conversion { .. }));
+        assert!(option_chrono_to_jiff(Some(out_of_range)).is_err());
+        assert_eq!(
+            TimestampConversionError.to_string(),
+            "timestamp is outside supported range"
+        );
     }
 
     // [spec:trapezia:def:session.backend+1/test]
@@ -312,6 +332,30 @@ mod tests {
             SessionId::from_value(session_id.into()).unwrap(),
             session_id
         );
+
+        let reset_id = PasswordResetId::new();
+        buf.clear();
+        reset_id.to_sql(&Type::UUID, &mut buf).unwrap();
+        assert_eq!(
+            PasswordResetId::from_sql(&Type::UUID, &buf).unwrap(),
+            reset_id
+        );
+        assert_eq!(
+            PasswordResetId::from_value(reset_id.into()).unwrap(),
+            reset_id
+        );
+
+        #[cfg(feature = "passkey")]
+        {
+            let passkey_id = PasskeyId::new(uuid);
+            buf.clear();
+            passkey_id.to_sql(&Type::UUID, &mut buf).unwrap();
+            assert_eq!(PasskeyId::from_sql(&Type::UUID, &buf).unwrap(), passkey_id);
+            assert_eq!(
+                PasskeyId::from_value(passkey_id.into()).unwrap(),
+                passkey_id
+            );
+        }
     }
 
     #[test]

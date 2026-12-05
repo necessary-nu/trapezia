@@ -1,7 +1,7 @@
 #![cfg(feature = "passkey")]
 
 use chrono::{Duration, Utc};
-use sqlx::PgPool;
+use pgorm::Connection;
 use trapezia::{
     passkey::{
         CeremonyBinding, CeremonyKind, CeremonyStore, NewCeremony, NewPasskey, PasskeyId,
@@ -16,20 +16,22 @@ use trapezia::{
 #[ignore = "run with scripts/test_postgres_docker.sh"]
 async fn postgres_ceremonies_are_bound_and_consumed_once() {
     let database_url = std::env::var("TEST_DATABASE_URL").expect("TEST_DATABASE_URL must be set");
-    let pool = PgPool::connect(&database_url).await.unwrap();
-    sqlx::query(
+    let pool = pgorm::connect(database_url.parse::<pgorm::Config>().unwrap());
+    let conn = pool.get().await.unwrap();
+    conn.execute(
         "TRUNCATE auth_ceremonies, passkeys, passkey_accounts, user_passwords, users CASCADE",
+        &[],
     )
-    .execute(&pool)
     .await
     .unwrap();
 
     let user_id = UserId::new(uuid::Uuid::new_v4());
-    sqlx::query("INSERT INTO users(id, username) VALUES ($1, 'passkey-contract')")
-        .bind(*user_id)
-        .execute(&pool)
-        .await
-        .unwrap();
+    conn.execute(
+        "INSERT INTO users(id, username) VALUES ($1, 'passkey-contract')",
+        &[&*user_id],
+    )
+    .await
+    .unwrap();
 
     let store = PgPasskeys::new(pool, "passkey_accounts", "passkeys", "auth_ceremonies");
     let correct_binding = CeremonyBinding::new(b"correct-session-binding").unwrap();

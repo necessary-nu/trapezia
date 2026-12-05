@@ -329,6 +329,22 @@ children (
                 title "Port PgPasskeys and passkey tests to pgorm"
                 kind @refactor
                 deps (pgorm.deps-and-newtypes)
+                sealed true
+                log (
+                    {
+                        at 2026-12-05T04:19:57.906234Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-05T04:22:58.049664Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
             }
 
             {

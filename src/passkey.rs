@@ -13,11 +13,11 @@ use std::{
 use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use chrono::{DateTime, Duration, Utc};
+use pgorm::{Connection, DatabasePool, Row, Transact};
 use rand::{rngs::OsRng, RngCore};
 use secrecy::{ExposeSecret, Secret};
 use serde::{de::DeserializeOwned, Serialize};
 use sha2::{Digest, Sha256};
-use sqlx::{PgPool, Row};
 use subtle::ConstantTimeEq;
 use webauthn_rs::prelude::{
     CreationChallengeResponse, CredentialID, Passkey, PasskeyAuthentication, PasskeyRegistration,
@@ -25,7 +25,13 @@ use webauthn_rs::prelude::{
     WebauthnBuilder,
 };
 
-use crate::{postgres::quote_identifier, user::UserId};
+use crate::{
+    postgres::{
+        chrono_to_jiff, jiff_to_chrono, map_tx_error, option_jiff_to_chrono, quote_identifier,
+        TimestampConversionError,
+    },
+    user::UserId,
+};
 
 const SERIALIZATION_FORMAT: i16 = 1;
 const TOKEN_BYTES: usize = 32;
@@ -339,13 +345,13 @@ pub trait CeremonyStore: Send + Sync {
 }
 
 /// Single-process ceremony storage for tests and deliberately single-instance deployments.
-// [spec:trapezia:def:passkey.store.backends]
+// [spec:trapezia:def:passkey.store.backends+1]
 #[derive(Clone, Default)]
 pub struct MemoryCeremonyStore {
     ceremonies: Arc<Mutex<HashMap<[u8; 32], NewCeremony>>>,
 }
 
-// [spec:trapezia:def:passkey.store.backends]
+// [spec:trapezia:def:passkey.store.backends+1]
 #[derive(Debug, thiserror::Error)]
 pub enum MemoryCeremonyError {
     #[error("ceremony store lock poisoned")]
@@ -968,10 +974,10 @@ fn decode_passkey(record: &StoredPasskey) -> Result<Passkey, Error> {
 }
 
 /// PostgreSQL implementation for both durable credentials and single-use ceremony state.
-// [spec:trapezia:def:passkey.store.backends]
+// [spec:trapezia:def:passkey.store.backends+1]
 #[derive(Clone)]
 pub struct PgPasskeys {
-    pool: PgPool,
+    pool: DatabasePool,
     accounts_table: String,
     passkeys_table: String,
     ceremonies_table: String,
@@ -980,7 +986,7 @@ pub struct PgPasskeys {
 impl PgPasskeys {
     // [spec:trapezia:req:passkey.store.credential-persistence]
     pub fn new(
-        pool: PgPool,
+        pool: DatabasePool,
         accounts_table: &str,
         passkeys_table: &str,
         ceremonies_table: &str,
@@ -994,14 +1000,14 @@ impl PgPasskeys {
     }
 }
 
-// [spec:trapezia:def:passkey.store.backends]
+// [spec:trapezia:def:passkey.store.backends+1]
 #[derive(Debug, thiserror::Error)]
 #[error("postgres passkey store error")]
-pub struct PgError(#[source] sqlx::Error);
+pub struct PgError(#[from] pgorm::Error);
 
-impl From<sqlx::Error> for PgError {
-    fn from(error: sqlx::Error) -> Self {
-        Self(error)
+impl From<pgorm::PostgresError> for PgError {
+    fn from(error: pgorm::PostgresError) -> Self {
+        Self(error.into())
     }
 }
 
@@ -1011,19 +1017,31 @@ impl CeremonyStore for PgPasskeys {
     type Error = PgError;
 
     async fn insert_ceremony(&self, ceremony: NewCeremony) -> Result<(), Self::Error> {
-        sqlx::query(sqlx::AssertSqlSafe(format!(
+        let created_at =
+            chrono_to_jiff(ceremony.created_at).map_err(TimestampConversionError::into_pgorm)?;
+        let expires_at =
+            chrono_to_jiff(ceremony.expires_at).map_err(TimestampConversionError::into_pgorm)?;
+        let token_hash = ceremony.token_hash.as_slice();
+        let kind = ceremony.kind.as_str();
+        let binding_hash = ceremony.binding_hash.as_slice();
+        let conn = self.pool.get().await?;
+        let sql = format!(
             "INSERT INTO {}(token_hash, kind, user_id, binding_hash, state_format, state, created_at, expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
             self.ceremonies_table
-        )))
-        .bind(ceremony.token_hash.as_slice())
-        .bind(ceremony.kind.as_str())
-        .bind(*ceremony.user_id)
-        .bind(ceremony.binding_hash.as_slice())
-        .bind(ceremony.state_format)
-        .bind(ceremony.state)
-        .bind(ceremony.created_at)
-        .bind(ceremony.expires_at)
-        .execute(&self.pool)
+        );
+        conn.execute(
+            &sql,
+            &[
+                &token_hash,
+                &kind,
+                &*ceremony.user_id,
+                &binding_hash,
+                &ceremony.state_format,
+                &ceremony.state,
+                &created_at,
+                &expires_at,
+            ],
+        )
         .await?;
         Ok(())
     }
@@ -1035,17 +1053,19 @@ impl CeremonyStore for PgPasskeys {
         binding: &CeremonyBinding,
         now: DateTime<Utc>,
     ) -> Result<Option<StoredCeremony>, Self::Error> {
-        let row = sqlx::query(sqlx::AssertSqlSafe(format!(
+        let now = chrono_to_jiff(now).map_err(TimestampConversionError::into_pgorm)?;
+        let token_hash = token_hash.as_slice();
+        let kind = kind.as_str();
+        let binding_hash = binding.as_bytes().as_slice();
+        let conn = self.pool.get().await?;
+        let sql = format!(
             "DELETE FROM {} WHERE token_hash = $1 AND kind = $2 AND binding_hash = $3 AND expires_at > $4 RETURNING user_id, state_format, state",
             self.ceremonies_table
-        )))
-        .bind(token_hash.as_slice())
-        .bind(kind.as_str())
-        .bind(binding.as_bytes().as_slice())
-        .bind(now)
-        .fetch_optional(&self.pool)
-        .await?;
-        row.map(|row| -> Result<StoredCeremony, sqlx::Error> {
+        );
+        let row = conn
+            .query_opt(&sql, &[&token_hash, &kind, &binding_hash, &now])
+            .await?;
+        row.map(|row| -> Result<StoredCeremony, PgError> {
             Ok(StoredCeremony {
                 user_id: UserId::new(row.try_get(0)?),
                 state_format: row.try_get(1)?,
@@ -1053,23 +1073,27 @@ impl CeremonyStore for PgPasskeys {
             })
         })
         .transpose()
-        .map_err(PgError::from)
     }
 
     async fn clear_expired_ceremonies(&self, now: DateTime<Utc>) -> Result<u64, Self::Error> {
-        let result = sqlx::query(sqlx::AssertSqlSafe(format!(
+        let now = chrono_to_jiff(now).map_err(TimestampConversionError::into_pgorm)?;
+        let conn = self.pool.get().await?;
+        let sql = format!(
             "DELETE FROM {} WHERE expires_at <= $1",
             self.ceremonies_table
-        )))
-        .bind(now)
-        .execute(&self.pool)
-        .await?;
-        Ok(result.rows_affected())
+        );
+        let affected = conn.execute(&sql, &[&now]).await?;
+        Ok(affected)
     }
 }
 
 // [spec:trapezia:req:passkey.store.credential-persistence]
-fn decode_stored_passkey(row: &sqlx::postgres::PgRow) -> Result<StoredPasskey, sqlx::Error> {
+fn decode_stored_passkey(row: &Row) -> Result<StoredPasskey, PgError> {
+    let created_at = jiff_to_chrono(row.try_get::<_, jiff::Timestamp>("created_at")?)
+        .map_err(TimestampConversionError::into_pgorm)?;
+    let last_used_at =
+        option_jiff_to_chrono(row.try_get::<_, Option<jiff::Timestamp>>("last_used_at")?)
+            .map_err(TimestampConversionError::into_pgorm)?;
     Ok(StoredPasskey {
         id: PasskeyId::new(row.try_get("id")?),
         user_id: UserId::new(row.try_get("user_id")?),
@@ -1077,8 +1101,8 @@ fn decode_stored_passkey(row: &sqlx::postgres::PgRow) -> Result<StoredPasskey, s
         credential_format: row.try_get("credential_format")?,
         credential: row.try_get("credential")?,
         label: row.try_get("label")?,
-        created_at: row.try_get("created_at")?,
-        last_used_at: row.try_get("last_used_at")?,
+        created_at,
+        last_used_at,
         row_version: row.try_get("row_version")?,
     })
 }
@@ -1090,39 +1114,35 @@ impl PasskeyStore for PgPasskeys {
     // [spec:trapezia:req:passkey.store.credential-persistence]
     async fn ensure_user_handle(&self, user_id: UserId) -> Result<uuid::Uuid, Self::Error> {
         let handle = uuid::Uuid::new_v4();
-        let mut transaction = self.pool.begin().await?;
-        sqlx::query(sqlx::AssertSqlSafe(format!(
-            "INSERT INTO {}(user_id, user_handle) VALUES ($1, $2) ON CONFLICT (user_id) DO NOTHING",
-            self.accounts_table
-        )))
-        .bind(*user_id)
-        .bind(handle)
-        .execute(&mut *transaction)
-        .await?;
-        let result = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
-            "SELECT user_handle FROM {} WHERE user_id = $1",
-            self.accounts_table
-        )))
-        .bind(*user_id)
-        .fetch_one(&mut *transaction)
-        .await?;
-        transaction.commit().await?;
-        Ok(result)
+        let accounts_table = &self.accounts_table;
+        let mut conn = self.pool.get().await?;
+        match conn
+            .transaction(async move |tx| -> Result<uuid::Uuid, PgError> {
+                let insert_sql = format!(
+                    "INSERT INTO {accounts_table}(user_id, user_handle) VALUES ($1, $2) ON CONFLICT (user_id) DO NOTHING"
+                );
+                tx.execute(&insert_sql, &[&*user_id, &handle]).await?;
+                let select_sql =
+                    format!("SELECT user_handle FROM {accounts_table} WHERE user_id = $1");
+                let row = tx.query_one(&select_sql, &[&*user_id]).await?;
+                Ok(row.try_get(0)?)
+            })
+            .await
+        {
+            Ok(result) => Ok(result),
+            Err(error) => Err(map_tx_error(conn, error)),
+        }
     }
 
     // [spec:trapezia:req:passkey.store.credential-persistence]
     async fn active_passkeys(&self, user_id: UserId) -> Result<Vec<StoredPasskey>, Self::Error> {
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
+        let conn = self.pool.get().await?;
+        let sql = format!(
             "SELECT id, user_id, credential_id, credential_format, credential, label, created_at, last_used_at, row_version FROM {} WHERE user_id = $1 AND revoked_at IS NULL ORDER BY created_at, id",
             self.passkeys_table
-        )))
-        .bind(*user_id)
-        .fetch_all(&self.pool)
-        .await?;
-        rows.iter()
-            .map(decode_stored_passkey)
-            .collect::<Result<_, _>>()
-            .map_err(PgError::from)
+        );
+        let rows = conn.query_all(&sql, &[&*user_id]).await?;
+        rows.iter().map(decode_stored_passkey).collect()
     }
 
     // [spec:trapezia:req:passkey.store.credential-persistence]
@@ -1131,34 +1151,36 @@ impl PasskeyStore for PgPasskeys {
         user_id: UserId,
         credential_id: &[u8],
     ) -> Result<Option<StoredPasskey>, Self::Error> {
-        let row = sqlx::query(sqlx::AssertSqlSafe(format!(
+        let conn = self.pool.get().await?;
+        let sql = format!(
             "SELECT id, user_id, credential_id, credential_format, credential, label, created_at, last_used_at, row_version FROM {} WHERE user_id = $1 AND credential_id = $2 AND revoked_at IS NULL",
             self.passkeys_table
-        )))
-        .bind(*user_id)
-        .bind(credential_id)
-        .fetch_optional(&self.pool)
-        .await?;
-        row.as_ref()
-            .map(decode_stored_passkey)
-            .transpose()
-            .map_err(PgError::from)
+        );
+        let row = conn.query_opt(&sql, &[&*user_id, &credential_id]).await?;
+        row.as_ref().map(decode_stored_passkey).transpose()
     }
 
     // [spec:trapezia:req:passkey.store.credential-persistence]
     async fn insert_passkey(&self, passkey: NewPasskey) -> Result<(), Self::Error> {
-        sqlx::query(sqlx::AssertSqlSafe(format!(
+        let created_at =
+            chrono_to_jiff(passkey.created_at).map_err(TimestampConversionError::into_pgorm)?;
+        let conn = self.pool.get().await?;
+        let sql = format!(
             "INSERT INTO {}(id, user_id, credential_id, credential_format, credential, label, created_at, row_version) VALUES ($1, $2, $3, $4, $5, $6, $7, 0)",
             self.passkeys_table
-        )))
-        .bind(*passkey.id)
-        .bind(*passkey.user_id)
-        .bind(passkey.credential_id)
-        .bind(passkey.credential_format)
-        .bind(passkey.credential)
-        .bind(passkey.label)
-        .bind(passkey.created_at)
-        .execute(&self.pool)
+        );
+        conn.execute(
+            &sql,
+            &[
+                &*passkey.id,
+                &*passkey.user_id,
+                &passkey.credential_id,
+                &passkey.credential_format,
+                &passkey.credential,
+                &passkey.label,
+                &created_at,
+            ],
+        )
         .await?;
         Ok(())
     }
@@ -1171,39 +1193,40 @@ impl PasskeyStore for PgPasskeys {
         credential: &[u8],
         used_at: DateTime<Utc>,
     ) -> Result<bool, Self::Error> {
-        let result = sqlx::query(sqlx::AssertSqlSafe(format!(
+        let used_at = chrono_to_jiff(used_at).map_err(TimestampConversionError::into_pgorm)?;
+        let conn = self.pool.get().await?;
+        let sql = format!(
             "UPDATE {} SET credential = $1, last_used_at = $2, row_version = row_version + 1 WHERE id = $3 AND row_version = $4 AND revoked_at IS NULL",
             self.passkeys_table
-        )))
-        .bind(credential)
-        .bind(used_at)
-        .bind(*id)
-        .bind(expected_version)
-        .execute(&self.pool)
-        .await?;
-        Ok(result.rows_affected() == 1)
+        );
+        let affected = conn
+            .execute(&sql, &[&credential, &used_at, &*id, &expected_version])
+            .await?;
+        Ok(affected == 1)
     }
 
     // [spec:trapezia:sem:passkey.store.listing-and-renaming]
     async fn list_passkeys(&self, user_id: UserId) -> Result<Vec<PasskeySummary>, Self::Error> {
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
+        let conn = self.pool.get().await?;
+        let sql = format!(
             "SELECT id, label, created_at, last_used_at FROM {} WHERE user_id = $1 AND revoked_at IS NULL ORDER BY created_at, id",
             self.passkeys_table
-        )))
-        .bind(*user_id)
-        .fetch_all(&self.pool)
-        .await?;
+        );
+        let rows = conn.query_all(&sql, &[&*user_id]).await?;
         rows.iter()
-            .map(|row| {
+            .map(|row| -> Result<PasskeySummary, PgError> {
                 Ok(PasskeySummary {
                     id: PasskeyId::new(row.try_get(0)?),
                     label: row.try_get(1)?,
-                    created_at: row.try_get(2)?,
-                    last_used_at: row.try_get(3)?,
+                    created_at: jiff_to_chrono(row.try_get::<_, jiff::Timestamp>(2)?)
+                        .map_err(TimestampConversionError::into_pgorm)?,
+                    last_used_at: option_jiff_to_chrono(
+                        row.try_get::<_, Option<jiff::Timestamp>>(3)?,
+                    )
+                    .map_err(TimestampConversionError::into_pgorm)?,
                 })
             })
-            .collect::<Result<_, sqlx::Error>>()
-            .map_err(PgError::from)
+            .collect()
     }
 
     // [spec:trapezia:sem:passkey.store.listing-and-renaming]
@@ -1213,16 +1236,13 @@ impl PasskeyStore for PgPasskeys {
         id: PasskeyId,
         label: Option<&str>,
     ) -> Result<bool, Self::Error> {
-        let result = sqlx::query(sqlx::AssertSqlSafe(format!(
+        let conn = self.pool.get().await?;
+        let sql = format!(
             "UPDATE {} SET label = $1 WHERE id = $2 AND user_id = $3 AND revoked_at IS NULL",
             self.passkeys_table
-        )))
-        .bind(label)
-        .bind(*id)
-        .bind(*user_id)
-        .execute(&self.pool)
-        .await?;
-        Ok(result.rows_affected() == 1)
+        );
+        let affected = conn.execute(&sql, &[&label, &*id, &*user_id]).await?;
+        Ok(affected == 1)
     }
 
     // [spec:trapezia:req:passkey.store.revocation]
@@ -1233,60 +1253,60 @@ impl PasskeyStore for PgPasskeys {
         revoked_at: DateTime<Utc>,
         allow_last: bool,
     ) -> Result<RevocationOutcome, Self::Error> {
-        let mut transaction = self.pool.begin().await?;
-        sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))")
-            .bind(*user_id)
-            .execute(&mut *transaction)
-            .await?;
-        let account: Option<uuid::Uuid> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
-            "SELECT user_id FROM {} WHERE user_id = $1",
-            self.accounts_table
-        )))
-        .bind(*user_id)
-        .fetch_optional(&mut *transaction)
-        .await?;
-        if account.is_none() {
-            return Ok(RevocationOutcome::NotFound);
+        let revoked_at =
+            chrono_to_jiff(revoked_at).map_err(TimestampConversionError::into_pgorm)?;
+        let accounts_table = &self.accounts_table;
+        let passkeys_table = &self.passkeys_table;
+        let mut conn = self.pool.get().await?;
+        match conn
+            .transaction(async move |tx| -> Result<RevocationOutcome, PgError> {
+                tx.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))",
+                    &[&*user_id],
+                )
+                .await?;
+                let account_sql =
+                    format!("SELECT user_id FROM {accounts_table} WHERE user_id = $1");
+                let account = tx.query_opt(&account_sql, &[&*user_id]).await?;
+                if account.is_none() {
+                    return Ok(RevocationOutcome::NotFound);
+                }
+                let exists_sql = format!(
+                    "SELECT EXISTS(SELECT 1 FROM {passkeys_table} WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL)"
+                );
+                let target_exists: bool = tx
+                    .query_one(&exists_sql, &[&*id, &*user_id])
+                    .await?
+                    .try_get(0)?;
+                if !target_exists {
+                    return Ok(RevocationOutcome::NotFound);
+                }
+                if !allow_last {
+                    let count_sql = format!(
+                        "SELECT count(*) FROM {passkeys_table} WHERE user_id = $1 AND revoked_at IS NULL"
+                    );
+                    let count: i64 = tx.query_one(&count_sql, &[&*user_id]).await?.try_get(0)?;
+                    if count <= 1 {
+                        return Ok(RevocationOutcome::LastPasskey);
+                    }
+                }
+                let update_sql = format!(
+                    "UPDATE {passkeys_table} SET revoked_at = $1, row_version = row_version + 1 WHERE id = $2 AND user_id = $3 AND revoked_at IS NULL"
+                );
+                let affected = tx
+                    .execute(&update_sql, &[&revoked_at, &*id, &*user_id])
+                    .await?;
+                Ok(if affected == 1 {
+                    RevocationOutcome::Revoked
+                } else {
+                    RevocationOutcome::NotFound
+                })
+            })
+            .await
+        {
+            Ok(outcome) => Ok(outcome),
+            Err(error) => Err(map_tx_error(conn, error)),
         }
-        let target_exists: bool = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
-            "SELECT EXISTS(SELECT 1 FROM {} WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL)",
-            self.passkeys_table
-        )))
-        .bind(*id)
-        .bind(*user_id)
-        .fetch_one(&mut *transaction)
-        .await?;
-        if !target_exists {
-            return Ok(RevocationOutcome::NotFound);
-        }
-        if !allow_last {
-            let count: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
-                "SELECT count(*) FROM {} WHERE user_id = $1 AND revoked_at IS NULL",
-                self.passkeys_table
-            )))
-            .bind(*user_id)
-            .fetch_one(&mut *transaction)
-            .await?;
-            if count <= 1 {
-                return Ok(RevocationOutcome::LastPasskey);
-            }
-        }
-        let result = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "UPDATE {} SET revoked_at = $1, row_version = row_version + 1 WHERE id = $2 AND user_id = $3 AND revoked_at IS NULL",
-            self.passkeys_table
-        )))
-        .bind(revoked_at)
-        .bind(*id)
-        .bind(*user_id)
-        .execute(&mut *transaction)
-        .await?;
-        let outcome = if result.rows_affected() == 1 {
-            RevocationOutcome::Revoked
-        } else {
-            RevocationOutcome::NotFound
-        };
-        transaction.commit().await?;
-        Ok(outcome)
     }
 }
 
