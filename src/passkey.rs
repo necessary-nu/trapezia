@@ -36,6 +36,7 @@ use crate::{
 
 // [spec:trapezia:req:pqc.passkey-agility]
 const SERIALIZATION_FORMAT: i16 = 1;
+// [spec:trapezia:req:pqc.hash-agility]
 const TOKEN_BYTES: usize = 32;
 const TOKEN_ENCODED_LEN: usize = 43;
 const MAX_BINDING_BYTES: usize = 1024;
@@ -1548,8 +1549,10 @@ mod tests {
 
     // [spec:trapezia:syn:passkey.ceremony.inputs/test]
     // [spec:trapezia:req:passkey.ceremony.secrets/test]
+    // [spec:trapezia:req:pqc.hash-agility/test]
     #[test]
     fn bindings_and_tokens_are_redacted_and_bounded() {
+        const { assert!(TOKEN_BYTES >= 32) };
         assert!(CeremonyBinding::new(b"too short").is_err());
         let binding = CeremonyBinding::new(b"0123456789abcdef").unwrap();
         assert_eq!(format!("{binding:?}"), "CeremonyBinding([REDACTED])");

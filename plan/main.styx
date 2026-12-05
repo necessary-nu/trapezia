@@ -443,6 +443,14 @@ children (
                     main ([spec:trapezia:req:pqc.hash-agility])
                 }
                 deps (pqc.strategy pgorm.appauth)
+                log (
+                    {
+                        at 2026-12-05T04:33:56.8366Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+                )
             }
         )
     }

@@ -266,6 +266,13 @@ impl_evidence (
         {id passkey.store.redaction, version 0}
         {id passkey.store.revocation, version 0}
     )}
+    {id pqc.hash-agility, covered_rules (
+        pqc.hash-agility
+    ), covered_claims (
+        {impl_name main, rule pqc.hash-agility}
+    ), rule_versions_seen (
+        {id pqc.hash-agility, version 0}
+    )}
     {id pqc.passkey-agility, covered_rules (
         pqc.passkey-agility
     ), covered_claims (

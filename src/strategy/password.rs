@@ -83,6 +83,7 @@ pub enum Error {
 
 impl Argon2idStrategy {
     // [spec:trapezia:req:password.strategy.parameters]
+    // [spec:trapezia:req:pqc.hash-agility]
     pub fn new(
         pepper: Vec<u8>,
         memory_mib: u32,
@@ -212,8 +213,13 @@ mod tests {
     }
 
     // [spec:trapezia:req:password.strategy.parameters/test]
+    // [spec:trapezia:req:pqc.hash-agility/test]
     #[test]
     fn debug_does_not_expose_pepper() {
+        assert!(matches!(
+            Argon2idStrategy::new(vec![0; 31], 19, 4, 1),
+            Err(super::Error::PepperTooWeak)
+        ));
         let pepper = "hello pepper is my friend and yours";
         let strat = Argon2idStrategy::new(pepper.into(), 19, 4, 1).unwrap();
 

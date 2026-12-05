@@ -4,7 +4,7 @@ use pgorm::{Connection, ConnectionMut, DatabasePool, ReadOnlyPool, Row, Transact
 use super::{
     sealed, AppAuth, AppAuthId, AppCredential, Authorization, CredentialId,
     CredentialManagerAuthority, CredentialVerifier, Expiry, StoredApplication, StoredCredential,
-    StoredCredentialInput, TokenDigest,
+    StoredCredentialInput, TokenDigest, DIGEST_ALGORITHM_SHA256_V1,
 };
 use crate::postgres::{
     chrono_to_jiff, jiff_to_chrono, map_tx_error, option_chrono_to_jiff, option_jiff_to_chrono,
@@ -316,7 +316,7 @@ async fn insert_credential(
             INSERT INTO {}(
                 id, app_id, token_digest, digest_algorithm, created_at, expires_at, revoked_at
             )
-            VALUES ($1, $2, $3, 'sha256-v1', $4, $5, $6)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
         "#,
         credentials_table
     );
@@ -326,6 +326,7 @@ async fn insert_credential(
             &*credential.credential.id,
             &*credential.credential.app_id,
             &digest,
+            &DIGEST_ALGORITHM_SHA256_V1,
             &created_at,
             &expires_at,
             &revoked_at,
@@ -335,16 +336,25 @@ async fn insert_credential(
     Ok(())
 }
 
+// [spec:trapezia:req:pqc.hash-agility]
+fn decode_token_digest(digest_algorithm: &str, raw_digest: &[u8]) -> Result<TokenDigest, Error> {
+    match digest_algorithm {
+        DIGEST_ALGORITHM_SHA256_V1 => {
+            let digest: [u8; 32] = raw_digest
+                .try_into()
+                .map_err(|_| Error::InvalidTokenDigest)?;
+            Ok(TokenDigest::from_bytes(digest))
+        }
+        _ => Err(Error::InvalidDigestAlgorithm),
+    }
+}
+
 // [spec:trapezia:req:appauth.postgres.verifier-lookup]
+// [spec:trapezia:req:pqc.hash-agility]
 fn stored_credential_from_row(row: &Row) -> Result<StoredCredential, Error> {
     let digest_algorithm: String = row.try_get("digest_algorithm")?;
-    if digest_algorithm != "sha256-v1" {
-        return Err(Error::InvalidDigestAlgorithm);
-    }
     let raw_digest: Vec<u8> = row.try_get("token_digest")?;
-    let digest = raw_digest
-        .try_into()
-        .map_err(|_| Error::InvalidTokenDigest)?;
+    let token_digest = decode_token_digest(&digest_algorithm, &raw_digest)?;
     let authorization = Authorization::from_stored(
         row.try_get("audience")?,
         row.try_get("tenant_id")?,
@@ -378,6 +388,30 @@ fn stored_credential_from_row(row: &Row) -> Result<StoredCredential, Error> {
             expiry: Expiry::from_optional_date_time(expires_at),
             revoked_at,
         },
-        token_digest: TokenDigest::from_bytes(digest),
+        token_digest,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{decode_token_digest, Error, DIGEST_ALGORITHM_SHA256_V1};
+
+    // [spec:trapezia:req:pqc.hash-agility/test]
+    #[test]
+    fn digest_algorithm_dispatch_validates_tag_and_length() {
+        let valid = decode_token_digest(DIGEST_ALGORITHM_SHA256_V1, &[0xAB; 32]).unwrap();
+        assert_eq!(valid.as_bytes(), &[0xAB; 32]);
+        assert!(matches!(
+            decode_token_digest(DIGEST_ALGORITHM_SHA256_V1, &[0xAB; 31]),
+            Err(Error::InvalidTokenDigest)
+        ));
+        assert!(matches!(
+            decode_token_digest("sha384-v2", &[0xAB; 48]),
+            Err(Error::InvalidDigestAlgorithm)
+        ));
+        assert!(matches!(
+            decode_token_digest("md5-v0", &[0xAB; 16]),
+            Err(Error::InvalidDigestAlgorithm)
+        ));
+    }
 }

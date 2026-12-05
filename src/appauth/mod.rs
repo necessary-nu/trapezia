@@ -13,8 +13,13 @@ use subtle::ConstantTimeEq;
 // [spec:trapezia:def:appauth.postgres+1]
 pub use postgres::{Manager as PgManager, Verifier as PgVerifier};
 
+// [spec:trapezia:req:pqc.hash-agility]
 const TOKEN_PREFIX: &str = "trapezia_app";
+// [spec:trapezia:req:pqc.hash-agility]
 const TOKEN_VERSION: &str = "v1";
+// [spec:trapezia:req:pqc.hash-agility]
+pub(crate) const DIGEST_ALGORITHM_SHA256_V1: &str = "sha256-v1";
+// [spec:trapezia:req:pqc.hash-agility]
 const TOKEN_SECRET_BYTES: usize = 32;
 const TOKEN_SECRET_ENCODED_BYTES: usize = 43;
 const UUID_HYPHENATED_BYTES: usize = 36;
@@ -1031,6 +1036,7 @@ mod tests {
     // [spec:trapezia:def:appauth.token/test]
     // [spec:trapezia:syn:appauth.token.wire-format/test]
     // [spec:trapezia:req:appauth.token.secret-redaction/test]
+    // [spec:trapezia:req:pqc.hash-agility/test]
     #[tokio::test]
     async fn generated_token_is_versioned_bounded_and_authenticates() {
         let now = Utc::now();
@@ -1047,10 +1053,18 @@ mod tests {
             .unwrap();
 
         assert_eq!(created.token.expose_secret().len(), TOKEN_BYTES);
+        const { assert!(TOKEN_SECRET_BYTES >= 32) };
         assert!(created
             .token
             .expose_secret()
             .starts_with("trapezia_app.v1."));
+        let v2_token = created.token.expose_secret().replacen(".v1.", ".v2.", 1);
+        assert!(matches!(
+            Authenticator::with_clock(authority.clone(), FixedClock(now))
+                .authenticate(&v2_token, &policy())
+                .await,
+            Err(AuthenticationError::InvalidCredential)
+        ));
         assert_eq!(authenticated.id(), created.app_auth.id);
         assert_eq!(authenticated.credential_id(), created.credential.id);
         assert!(!format!("{stored:?}").contains(created.token.expose_secret()));

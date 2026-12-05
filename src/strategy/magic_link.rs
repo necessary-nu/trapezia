@@ -22,6 +22,7 @@ use crate::{session, PREFIX};
 #[cfg(feature = "redis")]
 const MAX_FAILED_ATTEMPTS: u8 = 5;
 // [spec:trapezia:req:magic-link.strategy.key-and-redaction]
+// [spec:trapezia:req:pqc.hash-agility]
 const MIN_HMAC_KEY_BYTES: usize = 32;
 
 // [spec:trapezia:def:magic-link.strategy]
@@ -415,6 +416,7 @@ mod tests {
     }
 
     // [spec:trapezia:req:magic-link.strategy.key-and-redaction/test]
+    // [spec:trapezia:req:pqc.hash-agility/test]
     #[test]
     fn secrets_are_redacted_and_keys_are_validated() {
         let link = NumericSecret.random();
@@ -423,6 +425,7 @@ mod tests {
             MagicLinkVerificationKey::new(vec![0; 31]).unwrap_err(),
             ConfigurationError::VerificationKeyTooShort
         );
+        assert!(MagicLinkVerificationKey::new(vec![0; MIN_HMAC_KEY_BYTES]).is_ok());
     }
 
     // [spec:trapezia:req:magic-link.strategy.hmac-storage/test]
