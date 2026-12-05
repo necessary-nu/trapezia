@@ -375,6 +375,22 @@ children (
                 title "Bump pinned pgorm rev after upstream driver/pool sync and verify suite"
                 kind @build
                 deps (pgorm.verify)
+                sealed true
+                log (
+                    {
+                        at 2026-12-05T12:50:25.762331Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-05T12:51:53.863851Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
             }
         )
     }
