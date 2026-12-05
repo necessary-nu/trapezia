@@ -10,13 +10,15 @@ elements (
         owns (
             [spec:trapezia:req:postgres.identifier]
             [spec:trapezia:req:postgres.identifier.quote-escaping]
+            [spec:trapezia:req:pqc.tls-hybrid-kex]
         )
         exposes ("src/postgres.rs" "src/lib.rs")
         depends_on ()
         composed_of ()
-        decisions ()
+        decisions ([dec:trapezia:pqc-transition-strategy])
         log (
             {at "2026-12-05T03:00:00Z", kind @established}
+            {at "2026-12-05T03:08:00Z", kind @modified, by "[dec:trapezia:pqc-transition-strategy]"}
         )
     }
     {
@@ -35,9 +37,10 @@ elements (
         exposes ("src/session.rs" "src/session/")
         depends_on ()
         composed_of ()
-        decisions ([dec:trapezia:optional-features-and-deny-policy])
+        decisions ([dec:trapezia:optional-features-and-deny-policy] [dec:trapezia:pqc-transition-strategy])
         log (
             {at "2026-12-05T03:00:00Z", kind @established}
+            {at "2026-12-05T03:08:00Z", kind @modified, by "[dec:trapezia:pqc-transition-strategy]"}
         )
     }
     {
@@ -62,9 +65,10 @@ elements (
         exposes ("src/strategy/")
         depends_on ([arch:trapezia:session])
         composed_of ()
-        decisions ([dec:trapezia:magic-link-hmac-key-separation] [dec:trapezia:optional-features-and-deny-policy])
+        decisions ([dec:trapezia:magic-link-hmac-key-separation] [dec:trapezia:optional-features-and-deny-policy] [dec:trapezia:pqc-transition-strategy])
         log (
             {at "2026-12-05T03:00:00Z", kind @established, by "[dec:trapezia:magic-link-hmac-key-separation]"}
+            {at "2026-12-05T03:08:00Z", kind @modified, by "[dec:trapezia:pqc-transition-strategy]"}
         )
     }
     {
@@ -112,13 +116,15 @@ elements (
             [spec:trapezia:def:appauth.postgres]
             [spec:trapezia:req:appauth.postgres.verifier-lookup]
             [spec:trapezia:req:appauth.postgres.manager-writes]
+            [spec:trapezia:req:pqc.hash-agility]
         )
         exposes ("src/appauth/")
         depends_on ([arch:trapezia:foundation])
         composed_of ()
-        decisions ([dec:trapezia:appauth-postgres-authority])
+        decisions ([dec:trapezia:appauth-postgres-authority] [dec:trapezia:pqc-transition-strategy])
         log (
             {at "2026-12-05T03:00:00Z", kind @established, by "[dec:trapezia:appauth-postgres-authority]"}
+            {at "2026-12-05T03:08:00Z", kind @modified, by "[dec:trapezia:pqc-transition-strategy]"}
         )
     }
     {
@@ -143,13 +149,15 @@ elements (
             [spec:trapezia:req:passkey.store.credential-persistence]
             [spec:trapezia:sem:passkey.store.listing-and-renaming]
             [spec:trapezia:req:passkey.store.revocation]
+            [spec:trapezia:req:pqc.passkey-agility]
         )
         exposes ("src/passkey.rs")
         depends_on ([arch:trapezia:foundation] [arch:trapezia:identity])
         composed_of ()
-        decisions ([dec:trapezia:passkey-server-side-ceremonies] [dec:trapezia:optional-features-and-deny-policy])
+        decisions ([dec:trapezia:passkey-server-side-ceremonies] [dec:trapezia:optional-features-and-deny-policy] [dec:trapezia:pqc-transition-strategy])
         log (
             {at "2026-12-05T03:00:00Z", kind @established, by "[dec:trapezia:passkey-server-side-ceremonies]"}
+            {at "2026-12-05T03:08:00Z", kind @modified, by "[dec:trapezia:pqc-transition-strategy]"}
         )
     }
 )

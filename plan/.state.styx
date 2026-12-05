@@ -51,6 +51,9 @@ rule_versions (
     {id password.strategy.parameters, version 0}
     {id postgres.identifier, version 0}
     {id postgres.identifier.quote-escaping, version 0}
+    {id pqc.hash-agility, version 0}
+    {id pqc.passkey-agility, version 0}
+    {id pqc.tls-hybrid-kex, version 0}
     {id session.backend, version 0}
     {id session.backend.identifiers, version 0}
     {id session.memory, version 0}
@@ -76,12 +79,26 @@ derived_priorities (
     {id infra.postgres-schema, priority 0, derived_at 2026-12-05T02:52:02.816915Z}
     {id passkey.ceremony, priority 2, derived_at 2026-12-05T02:52:02.816915Z}
     {id passkey.storage, priority 3, derived_at 2026-12-05T02:52:02.816915Z}
+    {id pgorm.appauth, priority 2, derived_at 2026-12-05T03:09:47.165192Z}
+    {id pgorm.decision-and-spec, priority 0, derived_at 2026-12-05T03:09:47.165192Z}
+    {id pgorm.deps-and-newtypes, priority 1, derived_at 2026-12-05T03:09:47.165192Z}
+    {id pgorm.identity, priority 2, derived_at 2026-12-05T03:09:47.165192Z}
+    {id pgorm.passkey, priority 2, derived_at 2026-12-05T03:09:47.165192Z}
+    {id pgorm.verify, priority 3, derived_at 2026-12-05T03:09:47.165192Z}
+    {id pqc.hash-agility, priority 3, derived_at 2026-12-05T03:09:47.165192Z}
+    {id pqc.passkey-agility, priority 3, derived_at 2026-12-05T03:09:47.165192Z}
+    {id pqc.strategy, priority 0, derived_at 2026-12-05T03:09:47.165192Z}
+    {id pqc.tls-hybrid-kex, priority 2, derived_at 2026-12-05T03:09:47.165192Z}
     {id session.core, priority 0, derived_at 2026-12-05T02:52:02.816915Z}
     {id session.memory, priority 1, derived_at 2026-12-05T02:52:02.816915Z}
     {id session.redis, priority 1, derived_at 2026-12-05T02:52:02.816915Z}
     {id strategy.bankid, priority 2, derived_at 2026-12-05T02:52:02.816915Z}
     {id strategy.magic-link, priority 2, derived_at 2026-12-05T02:52:02.816915Z}
     {id strategy.password, priority 0, derived_at 2026-12-05T02:52:02.816915Z}
+)
+
+assertions (
+    {id pqc.strategy, kind @complete, author "brendan@necessary.nu", at 2026-12-05T03:09:28.155472Z}
 )
 
 impl_evidence (

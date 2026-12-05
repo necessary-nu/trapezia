@@ -227,4 +227,111 @@ children (
             }
         )
     }
+
+    {
+        id pgorm
+        title "Port PostgreSQL storage from sqlx to pgorm"
+        kind @refactor
+        children (
+            {
+                id pgorm.decision-and-spec
+                title "Record pgorm AKM decision and revise sqlx spec rules"
+                kind @docs
+            }
+
+            {
+                id pgorm.deps-and-newtypes
+                title "Swap sqlx for pgorm and add pgorm newtype traits"
+                kind @build
+                deps (pgorm.decision-and-spec)
+            }
+
+            {
+                id pgorm.identity
+                title "Port PgUsers, PgPasswords, and makeuser example to pgorm"
+                kind @refactor
+                deps (pgorm.deps-and-newtypes)
+            }
+
+            {
+                id pgorm.appauth
+                title "Port PgVerifier (ReadOnlyPool) and PgManager to pgorm"
+                kind @refactor
+                deps (pgorm.deps-and-newtypes)
+            }
+
+            {
+                id pgorm.passkey
+                title "Port PgPasskeys and passkey tests to pgorm"
+                kind @refactor
+                deps (pgorm.deps-and-newtypes)
+            }
+
+            {
+                id pgorm.verify
+                title "Verify pgorm port across feature matrices, cargo-deny, and Docker PG"
+                kind @test
+                deps (pgorm.identity pgorm.appauth pgorm.passkey)
+            }
+        )
+    }
+
+    {
+        id pqc
+        title "Post-Quantum Cryptography transition strategy and agility"
+        kind @feat
+        children (
+            {
+                id pqc.strategy
+                title "Author PQC transition strategy, AKM decision, and spec rules"
+                kind @docs
+                sealed true
+                log (
+                    {
+                        at 2026-12-05T03:08:37.595515Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-05T03:09:28.155472Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
+            }
+
+            {
+                id pqc.tls-hybrid-kex
+                title "Enable rustls aws-lc-rs hybrid X25519MLKEM768 TLS support"
+                kind @feat
+                implements {
+                    main ([spec:trapezia:req:pqc.tls-hybrid-kex])
+                }
+                deps (pqc.strategy pgorm.deps-and-newtypes)
+            }
+
+            {
+                id pqc.passkey-agility
+                title "Add WebAuthn passkey algorithm agility and policy metadata"
+                kind @feat
+                implements {
+                    main ([spec:trapezia:req:pqc.passkey-agility])
+                }
+                deps (pqc.strategy pgorm.passkey)
+            }
+
+            {
+                id pqc.hash-agility
+                title "Verify and document versioned digest agility for CNSA 2.0 headroom"
+                kind @feat
+                implements {
+                    main ([spec:trapezia:req:pqc.hash-agility])
+                }
+                deps (pqc.strategy pgorm.appauth)
+            }
+        )
+    }
 )
