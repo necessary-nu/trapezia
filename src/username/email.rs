@@ -19,10 +19,11 @@ pub enum TryIntoEmailUsernameError {
 
 // [spec:trapezia:def:username.type]
 // [spec:trapezia:syn:username.type.validation]
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, sqlx::Type)]
-#[sqlx(transparent)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(try_from = "String")]
 pub struct EmailUsername(String);
+
+crate::postgres::impl_pgorm_validated_str_newtype!(EmailUsername);
 
 // [spec:trapezia:def:username.type]
 impl UsernameType for EmailUsername {

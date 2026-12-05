@@ -4,9 +4,11 @@ use async_trait::async_trait;
 
 use crate::username::{Username, UsernameType};
 
-// [spec:trapezia:def:user.identity]
-#[nova::newtype(serde, sqlx, copy, new)]
+// [spec:trapezia:def:user.identity+1]
+#[nova::newtype(serde, copy, new)]
 pub type UserId = uuid::Uuid;
+
+crate::postgres::impl_pgorm_uuid_newtype!(UserId);
 
 // [spec:trapezia:def:user.identity]
 pub type PgUsers<U> = postgres::Backend<U>;

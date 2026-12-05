@@ -41,8 +41,10 @@ const CREDENTIAL_UPDATE_ATTEMPTS: usize = 3;
 type BoxError = Box<dyn std::error::Error + Send + Sync + 'static>;
 
 // [spec:trapezia:def:passkey.ceremony]
-#[nova::newtype(serde, sqlx, copy, new)]
+#[nova::newtype(serde, copy, new)]
 pub type PasskeyId = uuid::Uuid;
+
+crate::postgres::impl_pgorm_uuid_newtype!(PasskeyId);
 
 // [spec:trapezia:def:passkey.ceremony]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

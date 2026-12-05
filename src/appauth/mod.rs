@@ -33,12 +33,16 @@ const MAX_AUTHORIZATION_COMPONENT_BYTES: usize = 256;
 const MAX_SCOPES: usize = 64;
 
 // [spec:trapezia:def:appauth.token]
-#[nova::newtype(serde, sqlx, copy, new)]
+#[nova::newtype(serde, copy, new)]
 pub type AppAuthId = uuid::Uuid;
 
+crate::postgres::impl_pgorm_uuid_newtype!(AppAuthId);
+
 // [spec:trapezia:def:appauth.token]
-#[nova::newtype(serde, sqlx, copy, new)]
+#[nova::newtype(serde, copy, new)]
 pub type CredentialId = uuid::Uuid;
+
+crate::postgres::impl_pgorm_uuid_newtype!(CredentialId);
 
 // [spec:trapezia:def:appauth.token]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1271,5 +1275,31 @@ mod tests {
             Scope::new("bad\nscope"),
             Err(ValidationError::InvalidAuthorizationComponent { field: "scope" })
         ));
+
+        let app_id = AppAuthId::new(uuid::Uuid::new_v4());
+        let mut buf = pgorm::types::private::BytesMut::new();
+        pgorm::types::ToSql::to_sql(&app_id, &pgorm::types::Type::UUID, &mut buf).unwrap();
+        assert_eq!(
+            <AppAuthId as pgorm::types::FromSql>::from_sql(&pgorm::types::Type::UUID, &buf)
+                .unwrap(),
+            app_id
+        );
+        assert_eq!(
+            <AppAuthId as pgorm::pgorm_query::ValueType>::from_value(app_id.into()).unwrap(),
+            app_id
+        );
+
+        let cred_id = CredentialId::new(uuid::Uuid::new_v4());
+        buf.clear();
+        pgorm::types::ToSql::to_sql(&cred_id, &pgorm::types::Type::UUID, &mut buf).unwrap();
+        assert_eq!(
+            <CredentialId as pgorm::types::FromSql>::from_sql(&pgorm::types::Type::UUID, &buf)
+                .unwrap(),
+            cred_id
+        );
+        assert_eq!(
+            <CredentialId as pgorm::pgorm_query::ValueType>::from_value(cred_id.into()).unwrap(),
+            cred_id
+        );
     }
 }

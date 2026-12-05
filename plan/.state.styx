@@ -1,6 +1,6 @@
 schema_version 7
 
-last_sync_at 2026-12-05T03:10:38.79998Z
+last_sync_at 2026-12-05T04:12:13.975164Z
 
 rule_versions (
     {id appauth.policy, version 0}
@@ -100,6 +100,7 @@ derived_priorities (
 assertions (
     {id pqc.strategy, kind @complete, author "brendan@necessary.nu", at 2026-12-05T03:09:28.155472Z}
     {id pgorm.decision-and-spec, kind @complete, author "brendan@necessary.nu", at 2026-12-05T03:10:47.347961Z}
+    {id pgorm.deps-and-newtypes, kind @complete, author "brendan@necessary.nu", at 2026-12-05T04:12:19.472075Z}
 )
 
 impl_evidence (
@@ -276,8 +277,6 @@ impl_evidence (
     ), covered_claims (
         {impl_name main, rule session.backend}
         {impl_name main, rule session.backend.identifiers}
-    ), lost_claims (
-        {impl_name main, rule session.backend}
     ), rule_versions_seen (
         {id session.backend, version 0}
         {id session.backend.identifiers, version 0}

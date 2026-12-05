@@ -21,10 +21,11 @@ pub enum TryIntoAsciiUsernameError {
 
 // [spec:trapezia:def:username.type]
 // [spec:trapezia:syn:username.type.validation]
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, sqlx::Type)]
-#[sqlx(transparent)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(try_from = "String")]
 pub struct AsciiUsername(String);
+
+crate::postgres::impl_pgorm_validated_str_newtype!(AsciiUsername);
 
 // [spec:trapezia:def:username.type]
 impl UsernameType for AsciiUsername {

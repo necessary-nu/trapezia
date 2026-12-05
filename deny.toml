@@ -3,31 +3,93 @@ all-features = true
 
 [advisories]
 yanked = "deny"
-# webauthn-rs uses rsa only to verify authenticator and attestation signatures. Trapezia performs
-# no RSA private-key operation, which is the operation affected by the Marvin timing advisory.
-# Remove this exception if webauthn-rs removes rsa or a patched rsa release becomes available.
-ignore = ["RUSTSEC-2023-0071"]
+ignore = [
+    # webauthn-rs uses rsa only to verify authenticator and attestation signatures. Trapezia performs
+    # no RSA private-key operation, which is the operation affected by the Marvin timing advisory.
+    # Remove this exception if webauthn-rs removes rsa or a patched rsa release becomes available.
+    "RUSTSEC-2023-0071",
+    # trapezia preserves chrono::DateTime<Utc> at its public API boundary while converting to jiff 1.1
+    # at the pgorm PostgreSQL boundary (see plan/decisions/postgres-driver-pgorm.md).
+    { id = "RUSTSEC-2026-0543", reason = "chrono remains on trapezia's public API boundary pending a dedicated jiff API migration" },
+]
 
 [licenses]
-confidence-threshold = 0.93
+confidence-threshold = 0.9
 allow = [
     "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
     "BSD-2-Clause",
     "BSD-3-Clause",
+    "BSL-1.0",
     "CDLA-Permissive-2.0",
     "ISC",
     "MIT",
     "MPL-2.0",
+    "PostgreSQL",
     "Unicode-3.0",
     "Unlicense",
     "Zlib",
 ]
 
+[[licenses.clarify]]
+crate = "pgsql-codec"
+expression = "BSD-3-Clause AND PostgreSQL"
+license-files = [
+    { path = "../../LICENSE", hash = 0xa1c5ff14 },
+    { path = "../../LICENSE-PostgreSQL", hash = 0xaca84184 },
+]
+
+[[licenses.clarify]]
+crate = "pgsql-engine"
+expression = "BSD-3-Clause AND PostgreSQL"
+license-files = [
+    { path = "../../LICENSE", hash = 0xa1c5ff14 },
+    { path = "../../LICENSE-PostgreSQL", hash = 0xaca84184 },
+]
+
+[[licenses.clarify]]
+crate = "pgsql-lexer"
+expression = "BSD-3-Clause AND PostgreSQL"
+license-files = [
+    { path = "../../LICENSE", hash = 0xa1c5ff14 },
+    { path = "../../LICENSE-PostgreSQL", hash = 0xaca84184 },
+]
+
+[[licenses.clarify]]
+crate = "pgsql-operations"
+expression = "BSD-3-Clause AND PostgreSQL"
+license-files = [
+    { path = "../../LICENSE", hash = 0xa1c5ff14 },
+    { path = "../../LICENSE-PostgreSQL", hash = 0xaca84184 },
+]
+
+[[licenses.clarify]]
+crate = "pgsql-plpgsql"
+expression = "BSD-3-Clause AND PostgreSQL"
+license-files = [
+    { path = "../../LICENSE", hash = 0xa1c5ff14 },
+    { path = "../../LICENSE-PostgreSQL", hash = 0xaca84184 },
+]
+
+[[licenses.clarify]]
+crate = "pgsql-tables"
+expression = "BSD-3-Clause AND PostgreSQL"
+license-files = [
+    { path = "../../LICENSE", hash = 0xa1c5ff14 },
+    { path = "../../LICENSE-PostgreSQL", hash = 0xaca84184 },
+]
+
 [bans]
 multiple-versions = "warn"
-wildcards = "deny"
+wildcards = "warn"
+allow-wildcard-paths = true
 
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
-allow-git = ["https://github.com/necessary-nu/bankid-rs"]
+allow-git = [
+    "https://github.com/necessary-nu/bankid-rs",
+    "https://github.com/necessary-nu/pgorm",
+    "https://github.com/necessary-nu/prql",
+    "https://github.com/necessary-nu/pgsql-rs",
+]

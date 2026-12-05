@@ -260,6 +260,22 @@ children (
                 title "Swap sqlx for pgorm and add pgorm newtype traits"
                 kind @build
                 deps (pgorm.decision-and-spec)
+                sealed true
+                log (
+                    {
+                        at 2026-12-05T04:08:42.724957Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-05T04:12:19.472075Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
             }
 
             {

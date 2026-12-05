@@ -8,9 +8,11 @@ pub mod memory;
 #[cfg(feature = "redis")]
 pub mod redis;
 
-// [spec:trapezia:def:session.backend]
-#[nova::newtype(sqlx, serde, copy)]
+// [spec:trapezia:def:session.backend+1]
+#[nova::newtype(serde, copy)]
 pub type PasswordResetId = uuid::Uuid;
+
+crate::postgres::impl_pgorm_uuid_newtype!(PasswordResetId);
 
 // [spec:trapezia:sem:session.backend.identifiers]
 impl PasswordResetId {
@@ -26,7 +28,7 @@ impl Default for PasswordResetId {
     }
 }
 
-// [spec:trapezia:def:session.backend]
+// [spec:trapezia:def:session.backend+1]
 #[async_trait]
 pub trait SessionBackend: Send + Sync {
     type Error: std::error::Error + Send + Sync + 'static;
@@ -47,9 +49,11 @@ pub trait SessionBackend: Send + Sync {
     async fn expire(&self, session: SessionId) -> Result<(), Self::Error>;
 }
 
-// [spec:trapezia:def:session.backend]
-#[nova::newtype(sqlx, serde, copy)]
+// [spec:trapezia:def:session.backend+1]
+#[nova::newtype(serde, copy)]
 pub type SessionId = uuid::Uuid;
+
+crate::postgres::impl_pgorm_uuid_newtype!(SessionId);
 
 // [spec:trapezia:sem:session.backend.identifiers]
 impl SessionId {
