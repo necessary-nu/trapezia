@@ -1,0 +1,155 @@
+// Timeless architectural register for trapezia.
+// Edit in place; lifecycle transitions are tracked via lifecycle, log, and decisions.
+
+elements (
+    {
+        id [arch:trapezia:foundation]
+        name "Shared PostgreSQL and crate foundation"
+        kind @module
+        lifecycle @active
+        owns (
+            [spec:trapezia:req:postgres.identifier]
+            [spec:trapezia:req:postgres.identifier.quote-escaping]
+        )
+        exposes ("src/postgres.rs" "src/lib.rs")
+        depends_on ()
+        composed_of ()
+        decisions ()
+        log (
+            {at "2026-12-05T03:00:00Z", kind @established}
+        )
+    }
+    {
+        id [arch:trapezia:session]
+        name "Session backends and lifecycle"
+        kind @module
+        lifecycle @active
+        owns (
+            [spec:trapezia:def:session.backend]
+            [spec:trapezia:sem:session.backend.identifiers]
+            [spec:trapezia:def:session.memory]
+            [spec:trapezia:req:session.memory.lifecycle]
+            [spec:trapezia:def:session.redis]
+            [spec:trapezia:req:session.redis.persistence]
+        )
+        exposes ("src/session.rs" "src/session/")
+        depends_on ()
+        composed_of ()
+        decisions ([dec:trapezia:optional-features-and-deny-policy])
+        log (
+            {at "2026-12-05T03:00:00Z", kind @established}
+        )
+    }
+    {
+        id [arch:trapezia:strategy]
+        name "Authentication strategies"
+        kind @subsystem
+        lifecycle @active
+        owns (
+            [spec:trapezia:def:password.strategy]
+            [spec:trapezia:req:password.strategy.parameters]
+            [spec:trapezia:req:password.strategy.input-bounds]
+            [spec:trapezia:req:password.strategy.hashing]
+            [spec:trapezia:def:magic-link.strategy]
+            [spec:trapezia:req:magic-link.strategy.key-and-redaction]
+            [spec:trapezia:req:magic-link.strategy.hmac-storage]
+            [spec:trapezia:req:magic-link.strategy.consumption-and-lockout]
+            [spec:trapezia:sem:magic-link.strategy.generators-and-payload]
+            [spec:trapezia:def:bankid.strategy]
+            [spec:trapezia:syn:bankid.strategy.qr-code]
+            [spec:trapezia:req:bankid.strategy.lifecycle]
+        )
+        exposes ("src/strategy/")
+        depends_on ([arch:trapezia:session])
+        composed_of ()
+        decisions ([dec:trapezia:magic-link-hmac-key-separation] [dec:trapezia:optional-features-and-deny-policy])
+        log (
+            {at "2026-12-05T03:00:00Z", kind @established, by "[dec:trapezia:magic-link-hmac-key-separation]"}
+        )
+    }
+    {
+        id [arch:trapezia:identity]
+        name "User identity, usernames, and password storage"
+        kind @subsystem
+        lifecycle @active
+        owns (
+            [spec:trapezia:def:username.type]
+            [spec:trapezia:syn:username.type.validation]
+            [spec:trapezia:sem:username.type.case-insensitive]
+            [spec:trapezia:def:user.identity]
+            [spec:trapezia:req:user.identity.pg-persistence]
+            [spec:trapezia:req:user.identity.lookup]
+            [spec:trapezia:def:password.store]
+            [spec:trapezia:req:password.store.verify]
+            [spec:trapezia:req:password.store.lifecycle]
+        )
+        exposes ("src/username/" "src/user.rs" "src/user/" "src/password.rs")
+        depends_on ([arch:trapezia:foundation] [arch:trapezia:strategy])
+        composed_of ()
+        decisions ([dec:trapezia:identity-credential-split])
+        log (
+            {at "2026-12-05T03:00:00Z", kind @established, by "[dec:trapezia:identity-credential-split]"}
+        )
+    }
+    {
+        id [arch:trapezia:appauth]
+        name "Application token authentication and PostgreSQL authority"
+        kind @boundary
+        lifecycle @active
+        owns (
+            [spec:trapezia:def:appauth.token]
+            [spec:trapezia:syn:appauth.token.wire-format]
+            [spec:trapezia:req:appauth.token.bounded-parse]
+            [spec:trapezia:req:appauth.token.digest-verify]
+            [spec:trapezia:req:appauth.token.secret-redaction]
+            [spec:trapezia:req:appauth.token.active-state]
+            [spec:trapezia:def:appauth.policy]
+            [spec:trapezia:req:appauth.policy.evaluation]
+            [spec:trapezia:req:appauth.policy.input-bounds]
+            [spec:trapezia:def:appauth.policy.manager]
+            [spec:trapezia:req:appauth.policy.future-expiry]
+            [spec:trapezia:sem:appauth.policy.lifecycle]
+            [spec:trapezia:def:appauth.postgres]
+            [spec:trapezia:req:appauth.postgres.verifier-lookup]
+            [spec:trapezia:req:appauth.postgres.manager-writes]
+        )
+        exposes ("src/appauth/")
+        depends_on ([arch:trapezia:foundation])
+        composed_of ()
+        decisions ([dec:trapezia:appauth-postgres-authority])
+        log (
+            {at "2026-12-05T03:00:00Z", kind @established, by "[dec:trapezia:appauth-postgres-authority]"}
+        )
+    }
+    {
+        id [arch:trapezia:passkey]
+        name "WebAuthn passkey ceremony engine and storage"
+        kind @boundary
+        lifecycle @active
+        owns (
+            [spec:trapezia:def:passkey.ceremony]
+            [spec:trapezia:def:passkey.ceremony.artifacts]
+            [spec:trapezia:req:passkey.ceremony.config]
+            [spec:trapezia:syn:passkey.ceremony.inputs]
+            [spec:trapezia:req:passkey.ceremony.secrets]
+            [spec:trapezia:req:passkey.ceremony.state-codec]
+            [spec:trapezia:req:passkey.ceremony.registration]
+            [spec:trapezia:req:passkey.ceremony.authentication]
+            [spec:trapezia:def:passkey.store]
+            [spec:trapezia:def:passkey.store.records]
+            [spec:trapezia:req:passkey.store.redaction]
+            [spec:trapezia:def:passkey.store.backends]
+            [spec:trapezia:req:passkey.store.ceremony-single-use]
+            [spec:trapezia:req:passkey.store.credential-persistence]
+            [spec:trapezia:sem:passkey.store.listing-and-renaming]
+            [spec:trapezia:req:passkey.store.revocation]
+        )
+        exposes ("src/passkey.rs")
+        depends_on ([arch:trapezia:foundation] [arch:trapezia:identity])
+        composed_of ()
+        decisions ([dec:trapezia:passkey-server-side-ceremonies] [dec:trapezia:optional-features-and-deny-policy])
+        log (
+            {at "2026-12-05T03:00:00Z", kind @established, by "[dec:trapezia:passkey-server-side-ceremonies]"}
+        )
+    }
+)
