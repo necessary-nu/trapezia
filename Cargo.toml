@@ -17,8 +17,8 @@ deadpool-redis = { version = "0.14.0", optional = true }
 hmac = { version = "0.12.1", features = ["std"] }
 jiff = { version = "1.1.0", default-features = false, features = ["std"] }
 nova = "0.5.4"
-pgorm = { git = "https://github.com/necessary-nu/pgorm", rev = "874d09760a878c419f0589035ef45c40efaf4620" }
-pgorm-driver-rustls = { git = "https://github.com/necessary-nu/pgorm", rev = "874d09760a878c419f0589035ef45c40efaf4620", default-features = false, features = ["aws-lc-rs", "webpki-roots"] }
+pgorm = { git = "https://github.com/necessary-nu/pgorm", rev = "acaeaf80376a18f5a0b6271a17802caaa6259267" }
+pgorm-driver-rustls = { git = "https://github.com/necessary-nu/pgorm", rev = "acaeaf80376a18f5a0b6271a17802caaa6259267", default-features = false, features = ["aws-lc-rs", "webpki-roots"] }
 rand = "0.8.8"
 redis = { version = "0.24.1", default-features = false, features = ["tokio-comp", "script"], optional = true }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std"] }

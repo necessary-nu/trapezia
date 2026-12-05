@@ -85,6 +85,7 @@ derived_priorities (
     {id pgorm.deps-and-newtypes, priority 1, derived_at 2026-12-05T03:09:47.165192Z}
     {id pgorm.identity, priority 2, derived_at 2026-12-05T03:09:47.165192Z}
     {id pgorm.passkey, priority 2, derived_at 2026-12-05T03:09:47.165192Z}
+    {id pgorm.pin-merged-main, priority 2, derived_at 2026-12-05T14:58:34.562023Z}
     {id pgorm.sync-upstream, priority 3, derived_at 2026-12-05T12:20:44.878034Z}
     {id pgorm.verify, priority 3, derived_at 2026-12-05T03:09:47.165192Z}
     {id pqc.bankid-aws-lc-rs, priority 3, derived_at 2026-12-05T12:20:44.878034Z}
@@ -113,6 +114,7 @@ assertions (
     {id pgorm.sync-upstream, kind @complete, author "brendan@necessary.nu", at 2026-12-05T12:51:53.863851Z}
     {id infra.postgres-19, kind @complete, author "brendan@necessary.nu", at 2026-12-05T13:08:16.636914Z}
     {id strategy.bankid-v6, kind @complete, author "brendan@necessary.nu", at 2026-12-05T13:42:30.493893Z}
+    {id pgorm.pin-merged-main, kind @complete, author "brendan@necessary.nu", at 2026-12-05T14:58:24.38176Z}
 )
 
 impl_evidence (

@@ -437,6 +437,29 @@ children (
                     }
                 )
             }
+
+            {
+                id pgorm.pin-merged-main
+                title "Pin pgorm and pgorm-driver-rustls to merged main rev acaeaf80"
+                kind @build
+                deps (pgorm.deps-and-newtypes)
+                sealed true
+                log (
+                    {
+                        at 2026-12-05T14:57:23.93392Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-05T14:58:24.38176Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
+            }
         )
     }
 

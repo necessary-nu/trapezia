@@ -2322,7 +2322,7 @@ dependencies = [
 [[package]]
 name = "pgorm"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=874d09760a878c419f0589035ef45c40efaf4620#874d09760a878c419f0589035ef45c40efaf4620"
+source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
 dependencies = [
  "async-stream",
  "async-trait",
@@ -2355,7 +2355,7 @@ dependencies = [
 [[package]]
 name = "pgorm-case-style"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=874d09760a878c419f0589035ef45c40efaf4620#874d09760a878c419f0589035ef45c40efaf4620"
+source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
 dependencies = [
  "heck",
 ]
@@ -2363,7 +2363,7 @@ dependencies = [
 [[package]]
 name = "pgorm-driver"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=874d09760a878c419f0589035ef45c40efaf4620#874d09760a878c419f0589035ef45c40efaf4620"
+source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
 dependencies = [
  "async-trait",
  "byteorder",
@@ -2388,7 +2388,7 @@ dependencies = [
 [[package]]
 name = "pgorm-driver-rustls"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=874d09760a878c419f0589035ef45c40efaf4620#874d09760a878c419f0589035ef45c40efaf4620"
+source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
 dependencies = [
  "pgorm-driver",
  "rustls",
@@ -2402,7 +2402,7 @@ dependencies = [
 [[package]]
 name = "pgorm-macros"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=874d09760a878c419f0589035ef45c40efaf4620#874d09760a878c419f0589035ef45c40efaf4620"
+source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
 dependencies = [
  "heck",
  "pgorm-case-style",
@@ -2416,7 +2416,7 @@ dependencies = [
 [[package]]
 name = "pgorm-pool"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=874d09760a878c419f0589035ef45c40efaf4620#874d09760a878c419f0589035ef45c40efaf4620"
+source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
 dependencies = [
  "async-trait",
  "bytes",
@@ -2431,7 +2431,7 @@ dependencies = [
 [[package]]
 name = "pgorm-query"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=874d09760a878c419f0589035ef45c40efaf4620#874d09760a878c419f0589035ef45c40efaf4620"
+source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
 dependencies = [
  "inherent",
  "ipnetwork",
@@ -2449,7 +2449,7 @@ dependencies = [
 [[package]]
 name = "pgorm-query-derive"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=874d09760a878c419f0589035ef45c40efaf4620#874d09760a878c419f0589035ef45c40efaf4620"
+source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
 dependencies = [
  "pgorm-query-derive-internals",
  "quote",
@@ -2459,7 +2459,7 @@ dependencies = [
 [[package]]
 name = "pgorm-query-derive-internals"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=874d09760a878c419f0589035ef45c40efaf4620#874d09760a878c419f0589035ef45c40efaf4620"
+source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
 dependencies = [
  "heck",
  "proc-macro2",
@@ -2471,7 +2471,7 @@ dependencies = [
 [[package]]
 name = "pgorm-sql-check"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=874d09760a878c419f0589035ef45c40efaf4620#874d09760a878c419f0589035ef45c40efaf4620"
+source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
 dependencies = [
  "pgsql-syntax",
  "prqlc",
@@ -2480,7 +2480,7 @@ dependencies = [
 [[package]]
 name = "pgorm-sql-macro"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=874d09760a878c419f0589035ef45c40efaf4620#874d09760a878c419f0589035ef45c40efaf4620"
+source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
 dependencies = [
  "pgorm-sql-check",
  "proc-macro2",
