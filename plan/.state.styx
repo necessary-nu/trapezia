@@ -1,6 +1,6 @@
 schema_version 7
 
-last_sync_at 2026-12-05T02:52:37.882071Z
+last_sync_at 2026-12-05T03:10:38.79998Z
 
 rule_versions (
     {id appauth.policy, version 0}
@@ -9,7 +9,7 @@ rule_versions (
     {id appauth.policy.input-bounds, version 0}
     {id appauth.policy.lifecycle, version 0}
     {id appauth.policy.manager, version 0}
-    {id appauth.postgres, version 0}
+    {id appauth.postgres, version 1}
     {id appauth.postgres.manager-writes, version 0}
     {id appauth.postgres.verifier-lookup, version 0}
     {id appauth.token, version 0}
@@ -35,7 +35,7 @@ rule_versions (
     {id passkey.ceremony.secrets, version 0}
     {id passkey.ceremony.state-codec, version 0}
     {id passkey.store, version 0}
-    {id passkey.store.backends, version 0}
+    {id passkey.store.backends, version 1}
     {id passkey.store.ceremony-single-use, version 0}
     {id passkey.store.credential-persistence, version 0}
     {id passkey.store.listing-and-renaming, version 0}
@@ -44,7 +44,7 @@ rule_versions (
     {id passkey.store.revocation, version 0}
     {id password.store, version 0}
     {id password.store.lifecycle, version 0}
-    {id password.store.verify, version 0}
+    {id password.store.verify, version 1}
     {id password.strategy, version 0}
     {id password.strategy.hashing, version 0}
     {id password.strategy.input-bounds, version 0}
@@ -54,15 +54,15 @@ rule_versions (
     {id pqc.hash-agility, version 0}
     {id pqc.passkey-agility, version 0}
     {id pqc.tls-hybrid-kex, version 0}
-    {id session.backend, version 0}
+    {id session.backend, version 1}
     {id session.backend.identifiers, version 0}
     {id session.memory, version 0}
     {id session.memory.lifecycle, version 0}
     {id session.redis, version 0}
     {id session.redis.persistence, version 0}
-    {id user.identity, version 0}
+    {id user.identity, version 1}
     {id user.identity.lookup, version 0}
-    {id user.identity.pg-persistence, version 0}
+    {id user.identity.pg-persistence, version 1}
     {id username.type, version 0}
     {id username.type.case-insensitive, version 0}
     {id username.type.validation, version 0}
@@ -99,6 +99,7 @@ derived_priorities (
 
 assertions (
     {id pqc.strategy, kind @complete, author "brendan@necessary.nu", at 2026-12-05T03:09:28.155472Z}
+    {id pgorm.decision-and-spec, kind @complete, author "brendan@necessary.nu", at 2026-12-05T03:10:47.347961Z}
 )
 
 impl_evidence (
@@ -150,6 +151,8 @@ impl_evidence (
         {impl_name main, rule appauth.postgres}
         {impl_name main, rule appauth.postgres.manager-writes}
         {impl_name main, rule appauth.postgres.verifier-lookup}
+    ), lost_claims (
+        {impl_name main, rule appauth.postgres}
     ), rule_versions_seen (
         {id appauth.postgres, version 0}
         {id appauth.postgres.manager-writes, version 0}
@@ -173,6 +176,8 @@ impl_evidence (
         {impl_name main, rule password.store}
         {impl_name main, rule password.store.lifecycle}
         {impl_name main, rule password.store.verify}
+    ), lost_claims (
+        {impl_name main, rule password.store.verify}
     ), rule_versions_seen (
         {id password.store, version 0}
         {id password.store.lifecycle, version 0}
@@ -185,6 +190,9 @@ impl_evidence (
     ), covered_claims (
         {impl_name main, rule user.identity}
         {impl_name main, rule user.identity.lookup}
+        {impl_name main, rule user.identity.pg-persistence}
+    ), lost_claims (
+        {impl_name main, rule user.identity}
         {impl_name main, rule user.identity.pg-persistence}
     ), rule_versions_seen (
         {id user.identity, version 0}
@@ -250,6 +258,8 @@ impl_evidence (
         {impl_name main, rule passkey.store.records}
         {impl_name main, rule passkey.store.redaction}
         {impl_name main, rule passkey.store.revocation}
+    ), lost_claims (
+        {impl_name main, rule passkey.store.backends}
     ), rule_versions_seen (
         {id passkey.store, version 0}
         {id passkey.store.backends, version 0}
@@ -266,6 +276,8 @@ impl_evidence (
     ), covered_claims (
         {impl_name main, rule session.backend}
         {impl_name main, rule session.backend.identifiers}
+    ), lost_claims (
+        {impl_name main, rule session.backend}
     ), rule_versions_seen (
         {id session.backend, version 0}
         {id session.backend.identifiers, version 0}

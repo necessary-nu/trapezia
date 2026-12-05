@@ -237,6 +237,22 @@ children (
                 id pgorm.decision-and-spec
                 title "Record pgorm AKM decision and revise sqlx spec rules"
                 kind @docs
+                sealed true
+                log (
+                    {
+                        at 2026-12-05T03:10:13.445175Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-05T03:10:47.347961Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
             }
 
             {

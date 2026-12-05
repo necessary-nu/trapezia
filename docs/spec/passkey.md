@@ -67,10 +67,10 @@ This specification defines the phishing-resistant WebAuthn passkey ceremony engi
 > [spec:trapezia:req:passkey.store.redaction]
 > Custom `Debug` implementations on `NewCeremony`, `StoredCeremony`, `StoredPasskey`, and `NewPasskey` MUST redact sensitive ceremony and credential payloads as `"[REDACTED]"`: `token_hash`, `binding_hash`, and `state` on `NewCeremony`; `state` on `StoredCeremony`; and `credential_id` and `credential` on `StoredPasskey` and `NewPasskey`.
 
-> [spec:trapezia:def:passkey.store.backends]
+> [spec:trapezia:def:passkey.store.backends+1]
 > Two built-in store implementations are provided:
 > - `MemoryCeremonyStore`, an in-process `Arc<Mutex<HashMap<[u8; 32], NewCeremony>>>` implementing `CeremonyStore` with error type `MemoryCeremonyError` (`Poisoned`, `Duplicate`).
-> - `PgPasskeys`, a PostgreSQL store wrapping `PgPool` and implementing both `CeremonyStore` and `PasskeyStore` with error type `PgError(sqlx::Error)`.
+> - `PgPasskeys`, a PostgreSQL store wrapping `pgorm::DatabasePool` and implementing both `CeremonyStore` and `PasskeyStore` with error type `PgError(pgorm::Error)`.
 
 > [spec:trapezia:req:passkey.store.ceremony-single-use]
 > `CeremonyStore::take_ceremony(token_hash, kind, binding, now)` MUST atomically consume and return a stored ceremony at most once, succeeding only when `token_hash`, `kind`, `binding_hash`, and `expires_at > now` all match, and returning `Ok(None)` without removing a live ceremony whose `kind` or `binding_hash` does not match.

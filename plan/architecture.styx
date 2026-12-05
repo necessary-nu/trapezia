@@ -15,10 +15,11 @@ elements (
         exposes ("src/postgres.rs" "src/lib.rs")
         depends_on ()
         composed_of ()
-        decisions ([dec:trapezia:pqc-transition-strategy])
+        decisions ([dec:trapezia:pqc-transition-strategy] [dec:trapezia:postgres-driver-pgorm])
         log (
             {at "2026-12-05T03:00:00Z", kind @established}
             {at "2026-12-05T03:08:00Z", kind @modified, by "[dec:trapezia:pqc-transition-strategy]"}
+            {at "2026-12-05T03:10:00Z", kind @modified, by "[dec:trapezia:postgres-driver-pgorm]"}
         )
     }
     {
@@ -37,10 +38,11 @@ elements (
         exposes ("src/session.rs" "src/session/")
         depends_on ()
         composed_of ()
-        decisions ([dec:trapezia:optional-features-and-deny-policy] [dec:trapezia:pqc-transition-strategy])
+        decisions ([dec:trapezia:optional-features-and-deny-policy] [dec:trapezia:pqc-transition-strategy] [dec:trapezia:postgres-driver-pgorm])
         log (
             {at "2026-12-05T03:00:00Z", kind @established}
             {at "2026-12-05T03:08:00Z", kind @modified, by "[dec:trapezia:pqc-transition-strategy]"}
+            {at "2026-12-05T03:10:00Z", kind @modified, by "[dec:trapezia:postgres-driver-pgorm]"}
         )
     }
     {
@@ -90,9 +92,10 @@ elements (
         exposes ("src/username/" "src/user.rs" "src/user/" "src/password.rs")
         depends_on ([arch:trapezia:foundation] [arch:trapezia:strategy])
         composed_of ()
-        decisions ([dec:trapezia:identity-credential-split])
+        decisions ([dec:trapezia:identity-credential-split] [dec:trapezia:postgres-driver-pgorm])
         log (
             {at "2026-12-05T03:00:00Z", kind @established, by "[dec:trapezia:identity-credential-split]"}
+            {at "2026-12-05T03:10:00Z", kind @modified, by "[dec:trapezia:postgres-driver-pgorm]"}
         )
     }
     {
@@ -121,10 +124,11 @@ elements (
         exposes ("src/appauth/")
         depends_on ([arch:trapezia:foundation])
         composed_of ()
-        decisions ([dec:trapezia:appauth-postgres-authority] [dec:trapezia:pqc-transition-strategy])
+        decisions ([dec:trapezia:appauth-postgres-authority] [dec:trapezia:pqc-transition-strategy] [dec:trapezia:postgres-driver-pgorm])
         log (
             {at "2026-12-05T03:00:00Z", kind @established, by "[dec:trapezia:appauth-postgres-authority]"}
             {at "2026-12-05T03:08:00Z", kind @modified, by "[dec:trapezia:pqc-transition-strategy]"}
+            {at "2026-12-05T03:10:00Z", kind @modified, by "[dec:trapezia:postgres-driver-pgorm]"}
         )
     }
     {
@@ -154,10 +158,11 @@ elements (
         exposes ("src/passkey.rs")
         depends_on ([arch:trapezia:foundation] [arch:trapezia:identity])
         composed_of ()
-        decisions ([dec:trapezia:passkey-server-side-ceremonies] [dec:trapezia:optional-features-and-deny-policy] [dec:trapezia:pqc-transition-strategy])
+        decisions ([dec:trapezia:passkey-server-side-ceremonies] [dec:trapezia:optional-features-and-deny-policy] [dec:trapezia:pqc-transition-strategy] [dec:trapezia:postgres-driver-pgorm])
         log (
             {at "2026-12-05T03:00:00Z", kind @established, by "[dec:trapezia:passkey-server-side-ceremonies]"}
             {at "2026-12-05T03:08:00Z", kind @modified, by "[dec:trapezia:pqc-transition-strategy]"}
+            {at "2026-12-05T03:10:00Z", kind @modified, by "[dec:trapezia:postgres-driver-pgorm]"}
         )
     }
 )

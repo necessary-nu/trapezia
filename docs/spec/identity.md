@@ -34,23 +34,23 @@ Validated usernames, identity-only user records, and separate password credentia
 
 ## User Identities
 
-> [spec:trapezia:def:user.identity]
+> [spec:trapezia:def:user.identity+1]
 > User identity is modeled by `UserId` (a `Copy` `uuid::Uuid` newtype with
-> Serde and SQLx support), `NewUser<U>` (`username: Username<U>`, `meta:
+> Serde and `pgorm` `ValueType`/`ToSql`/`FromSql` support), `NewUser<U>` (`username: Username<U>`, `meta:
 > serde_json::Value`, optional `id: Option<UserId>`), and `User<U>` (`id:
 > UserId`, `username: Username<U>`, `meta: serde_json::Value`), deliberately
 > excluding authentication credentials. Persistence is defined by the
 > `UserStore<U>` and `UserStoreTransactional<'a, U>` traits, with PostgreSQL
 > implementation `PgUsers<U>` (`user::postgres::Backend<U>`).
 
-> [spec:trapezia:req:user.identity.pg-persistence]
+> [spec:trapezia:req:user.identity.pg-persistence+1]
 > `PgUsers` MUST quote its configured table name via `quote_identifier` and
 > persist new users either inside its own transaction (`create_user`) or on a
 > caller-supplied PostgreSQL transaction (`create_user_transaction`). When
 > `NewUser.id` is `Some(id)`, insertion MUST write that explicit `id`; when
 > `None`, insertion MUST omit the `id` column so PostgreSQL assigns the
 > default. Every returned row MUST decode `username::text` through
-> `Username<U>::from_str`, mapping parse failures to `sqlx::Error::Decode`.
+> `Username<U>::from_str`, mapping parse failures to `pgorm::Error::Conversion`.
 
 > [spec:trapezia:req:user.identity.lookup]
 > `PgUsers::find_user_by_username` MUST resolve users case-insensitively by
@@ -69,12 +69,12 @@ Validated usernames, identity-only user records, and separate password credentia
 > PostgreSQL store `PgPasswords<S>` parameterized over a
 > `strategy::password::Strategy`.
 
-> [spec:trapezia:req:password.store.verify]
+> [spec:trapezia:req:password.store.verify+1]
 > `PgPasswords::verify_password` MUST load the stored hash for `user_id` into
 > a `Secret<String>`, delegate comparison to `Strategy::verify_password`, and
 > return `Ok(())` only when the strategy returns `true`. Both a missing
-> credential row (`sqlx::Error::RowNotFound`) and a `false` verification
-> result MUST return `Error::InvalidPassword`, while other SQLx or strategy
+> credential row (`None` from `query_opt`) and a `false` verification
+> result MUST return `Error::InvalidPassword`, while other `pgorm` or strategy
 > errors MUST propagate.
 
 > [spec:trapezia:req:password.store.lifecycle]

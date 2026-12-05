@@ -4,13 +4,13 @@ This document specifies the `session` module (`src/session.rs`, `src/session/mem
 
 ## Core Session Backend and Identifiers
 
-> [spec:trapezia:def:session.backend]
+> [spec:trapezia:def:session.backend+1]
 > The `session` module defines the `Send + Sync` asynchronous trait
 > `SessionBackend` with associated types `Error`, `Session`, and
 > `SessionData`, and four lifecycle operations: `new_session`, `session`,
 > `clear_stale_sessions`, and `expire`. It also defines the `uuid::Uuid`
 > newtypes `SessionId` and `PasswordResetId` (with `Copy`, `serde`, and
-> `sqlx` support).
+> `pgorm` `ValueType`/`ToSql`/`FromSql` support).
 
 > [spec:trapezia:sem:session.backend.identifiers]
 > `SessionId::new` and `PasswordResetId::new` (as well as their `Default`

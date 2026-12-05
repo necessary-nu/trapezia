@@ -44,8 +44,8 @@ This specification defines machine-to-machine application authentication, typed 
 
 ## PostgreSQL Authority
 
-> [spec:trapezia:def:appauth.postgres]
-> The PostgreSQL authority separates database capabilities into two role-scoped handles over `PgPool` and `quote_identifier`-escaped table names: `postgres::Verifier` (re-exported as `PgVerifier`), implementing only `CredentialVerifier` for read-only request-serving processes, and `postgres::Manager` (re-exported as `PgManager`), implementing only `CredentialManagerAuthority` for administrative lifecycle processes. Storage and row-decoding errors are represented by `postgres::Error` (`Sqlx`, `InvalidTokenDigest`, `InvalidDigestAlgorithm`, `InvalidAuthorization`).
+> [spec:trapezia:def:appauth.postgres+1]
+> The PostgreSQL authority separates database capabilities into two role-scoped handles over `quote_identifier`-escaped table names: `postgres::Verifier` (re-exported as `PgVerifier`) over `pgorm::ReadOnlyPool`, implementing only `CredentialVerifier` for read-only request-serving processes, and `postgres::Manager` (re-exported as `PgManager`) over `pgorm::DatabasePool`, implementing only `CredentialManagerAuthority` for administrative lifecycle processes. Storage and row-decoding errors are represented by `postgres::Error` (`Pgorm`, `InvalidTokenDigest`, `InvalidDigestAlgorithm`, `InvalidAuthorization`, `InvalidTimestamp`).
 
 > [spec:trapezia:req:appauth.postgres.verifier-lookup]
 > `Verifier::find` MUST execute a read-only `INNER JOIN` query across the quoted credentials and applications tables filtered by `c.id = $1` with `LIMIT 1`, issuing no database writes. When decoding a returned row, `stored_credential_from_row` MUST reject any `digest_algorithm` other than `"sha256-v1"` (`Error::InvalidDigestAlgorithm`), any `token_digest` whose length is not 32 bytes (`Error::InvalidTokenDigest`), and any stored `audience`, `tenant_id`, or `scopes` failing `Authorization::from_stored` (`Error::InvalidAuthorization`).
