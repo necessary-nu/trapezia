@@ -40,9 +40,11 @@ const CREDENTIAL_UPDATE_ATTEMPTS: usize = 3;
 
 type BoxError = Box<dyn std::error::Error + Send + Sync + 'static>;
 
+// [spec:trapezia:def:passkey.ceremony]
 #[nova::newtype(serde, sqlx, copy, new)]
 pub type PasskeyId = uuid::Uuid;
 
+// [spec:trapezia:def:passkey.ceremony]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CeremonyKind {
     Registration,
@@ -59,10 +61,12 @@ impl CeremonyKind {
 }
 
 /// A hash of a high-entropy, server-authenticated browser or session binding.
+// [spec:trapezia:def:passkey.ceremony.artifacts]
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub struct CeremonyBinding([u8; 32]);
 
 impl CeremonyBinding {
+    // [spec:trapezia:syn:passkey.ceremony.inputs]
     pub fn new(value: &[u8]) -> Result<Self, Error> {
         if value.len() < 16 || value.len() > MAX_BINDING_BYTES {
             return Err(Error::InvalidBinding);
@@ -75,12 +79,15 @@ impl CeremonyBinding {
     }
 }
 
+// [spec:trapezia:req:passkey.ceremony.secrets]
 impl fmt::Debug for CeremonyBinding {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("CeremonyBinding([REDACTED])")
     }
 }
 
+// [spec:trapezia:def:passkey.ceremony.artifacts]
+// [spec:trapezia:req:passkey.ceremony.secrets]
 #[derive(Debug)]
 pub struct CeremonyToken(Secret<String>);
 
@@ -90,6 +97,7 @@ impl CeremonyToken {
     }
 }
 
+// [spec:trapezia:def:passkey.ceremony]
 #[derive(Clone, Debug)]
 pub struct PasskeyConfig {
     rp_id: String,
@@ -127,6 +135,7 @@ impl PasskeyConfig {
         self
     }
 
+    // [spec:trapezia:req:passkey.ceremony.config]
     fn build(&self) -> Result<Webauthn, Error> {
         let ttl_seconds = self.ceremony_ttl.num_seconds();
         if !(MIN_CEREMONY_SECONDS..=MAX_CEREMONY_SECONDS).contains(&ttl_seconds)
@@ -152,10 +161,12 @@ impl PasskeyConfig {
     }
 }
 
+// [spec:trapezia:def:passkey.ceremony]
 pub trait Clock: Clone + Send + Sync + 'static {
     fn now(&self) -> DateTime<Utc>;
 }
 
+// [spec:trapezia:def:passkey.ceremony]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SystemClock;
 
@@ -165,12 +176,14 @@ impl Clock for SystemClock {
     }
 }
 
+// [spec:trapezia:def:passkey.ceremony.artifacts]
 pub struct RegistrationStart {
     pub ceremony_token: CeremonyToken,
     pub options: CreationChallengeResponse,
     pub expires_at: DateTime<Utc>,
 }
 
+// [spec:trapezia:req:passkey.ceremony.secrets]
 impl fmt::Debug for RegistrationStart {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
@@ -182,12 +195,14 @@ impl fmt::Debug for RegistrationStart {
     }
 }
 
+// [spec:trapezia:def:passkey.ceremony.artifacts]
 pub struct AuthenticationStart {
     pub ceremony_token: CeremonyToken,
     pub options: RequestChallengeResponse,
     pub expires_at: DateTime<Utc>,
 }
 
+// [spec:trapezia:req:passkey.ceremony.secrets]
 impl fmt::Debug for AuthenticationStart {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
@@ -199,6 +214,7 @@ impl fmt::Debug for AuthenticationStart {
     }
 }
 
+// [spec:trapezia:def:passkey.ceremony.artifacts]
 #[derive(Clone, Debug)]
 pub struct PasskeySummary {
     pub id: PasskeyId,
@@ -207,6 +223,7 @@ pub struct PasskeySummary {
     pub last_used_at: Option<DateTime<Utc>>,
 }
 
+// [spec:trapezia:def:passkey.ceremony.artifacts]
 #[derive(Clone, Debug)]
 pub struct AuthenticatedUser {
     user_id: UserId,
@@ -228,6 +245,7 @@ impl AuthenticatedUser {
     }
 }
 
+// [spec:trapezia:def:passkey.ceremony.artifacts]
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("invalid passkey configuration")]
@@ -252,6 +270,7 @@ fn store_error(error: impl std::error::Error + Send + Sync + 'static) -> Error {
     Error::Store(Box::new(error))
 }
 
+// [spec:trapezia:def:passkey.store.records]
 #[derive(Clone)]
 pub struct NewCeremony {
     pub token_hash: [u8; 32],
@@ -264,6 +283,7 @@ pub struct NewCeremony {
     pub expires_at: DateTime<Utc>,
 }
 
+// [spec:trapezia:req:passkey.store.redaction]
 impl fmt::Debug for NewCeremony {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
@@ -280,6 +300,7 @@ impl fmt::Debug for NewCeremony {
     }
 }
 
+// [spec:trapezia:def:passkey.store.records]
 #[derive(Clone)]
 pub struct StoredCeremony {
     pub user_id: UserId,
@@ -287,6 +308,7 @@ pub struct StoredCeremony {
     pub state: Vec<u8>,
 }
 
+// [spec:trapezia:req:passkey.store.redaction]
 impl fmt::Debug for StoredCeremony {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
@@ -298,6 +320,7 @@ impl fmt::Debug for StoredCeremony {
     }
 }
 
+// [spec:trapezia:def:passkey.store]
 #[async_trait]
 pub trait CeremonyStore: Send + Sync {
     type Error: std::error::Error + Send + Sync + 'static;
@@ -314,11 +337,13 @@ pub trait CeremonyStore: Send + Sync {
 }
 
 /// Single-process ceremony storage for tests and deliberately single-instance deployments.
+// [spec:trapezia:def:passkey.store.backends]
 #[derive(Clone, Default)]
 pub struct MemoryCeremonyStore {
     ceremonies: Arc<Mutex<HashMap<[u8; 32], NewCeremony>>>,
 }
 
+// [spec:trapezia:def:passkey.store.backends]
 #[derive(Debug, thiserror::Error)]
 pub enum MemoryCeremonyError {
     #[error("ceremony store lock poisoned")]
@@ -327,6 +352,7 @@ pub enum MemoryCeremonyError {
     Duplicate,
 }
 
+// [spec:trapezia:req:passkey.store.ceremony-single-use]
 #[async_trait]
 impl CeremonyStore for MemoryCeremonyStore {
     type Error = MemoryCeremonyError;
@@ -382,6 +408,7 @@ impl CeremonyStore for MemoryCeremonyStore {
     }
 }
 
+// [spec:trapezia:def:passkey.store.records]
 #[derive(Clone)]
 pub struct StoredPasskey {
     pub id: PasskeyId,
@@ -395,6 +422,7 @@ pub struct StoredPasskey {
     pub row_version: i64,
 }
 
+// [spec:trapezia:req:passkey.store.redaction]
 impl fmt::Debug for StoredPasskey {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
@@ -412,6 +440,7 @@ impl fmt::Debug for StoredPasskey {
     }
 }
 
+// [spec:trapezia:def:passkey.store.records]
 #[derive(Clone)]
 pub struct NewPasskey {
     pub id: PasskeyId,
@@ -423,6 +452,7 @@ pub struct NewPasskey {
     pub created_at: DateTime<Utc>,
 }
 
+// [spec:trapezia:req:passkey.store.redaction]
 impl fmt::Debug for NewPasskey {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
@@ -438,6 +468,7 @@ impl fmt::Debug for NewPasskey {
     }
 }
 
+// [spec:trapezia:def:passkey.store]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RevocationOutcome {
     Revoked,
@@ -445,6 +476,7 @@ pub enum RevocationOutcome {
     LastPasskey,
 }
 
+// [spec:trapezia:def:passkey.store]
 #[async_trait]
 pub trait PasskeyStore: Send + Sync {
     type Error: std::error::Error + Send + Sync + 'static;
@@ -480,6 +512,7 @@ pub trait PasskeyStore: Send + Sync {
     ) -> Result<RevocationOutcome, Self::Error>;
 }
 
+// [spec:trapezia:def:passkey.ceremony]
 pub struct PasskeyService<C, P, K = SystemClock> {
     webauthn: Arc<Webauthn>,
     ceremonies: C,
@@ -523,6 +556,7 @@ where
     /// Begin enrollment for a server-authorized identity. `user_id` must come from a recently
     /// authenticated session or an independently verified enrollment grant, never a client-owned
     /// route or form field.
+    // [spec:trapezia:req:passkey.ceremony.registration]
     pub async fn start_registration(
         &self,
         user_id: UserId,
@@ -573,6 +607,7 @@ where
         })
     }
 
+    // [spec:trapezia:req:passkey.ceremony.registration]
     pub async fn finish_registration(
         &self,
         ceremony_token: &str,
@@ -628,6 +663,7 @@ where
     /// No-credential accounts return the same public error as other authentication failures. The
     /// username lookup occurs outside this transport-agnostic crate, so callers must also normalize
     /// unknown-user handling and rate-limit starts at their HTTP boundary.
+    // [spec:trapezia:req:passkey.ceremony.authentication]
     pub async fn start_authentication(
         &self,
         user_id: UserId,
@@ -668,6 +704,7 @@ where
         })
     }
 
+    // [spec:trapezia:req:passkey.ceremony.authentication]
     pub async fn finish_authentication(
         &self,
         ceremony_token: &str,
@@ -726,6 +763,7 @@ where
     }
 
     /// List credentials after the caller has authorized passkey management for this identity.
+    // [spec:trapezia:sem:passkey.store.listing-and-renaming]
     pub async fn list_passkeys(&self, user_id: UserId) -> Result<Vec<PasskeySummary>, Error> {
         self.passkeys
             .list_passkeys(user_id)
@@ -734,6 +772,7 @@ where
     }
 
     /// Rename a credential after recent-authentication enforcement by the caller.
+    // [spec:trapezia:sem:passkey.store.listing-and-renaming]
     pub async fn rename_passkey(
         &self,
         user_id: UserId,
@@ -749,6 +788,7 @@ where
 
     /// Revoke a passkey after recent-authentication enforcement by the caller. The safe default
     /// refuses to revoke the final active passkey.
+    // [spec:trapezia:req:passkey.store.revocation]
     pub async fn revoke_passkey(
         &self,
         user_id: UserId,
@@ -759,6 +799,7 @@ where
 
     /// Revoke a passkey after the caller has independently authorized account recovery or
     /// confirmed another authentication method. This explicit method may revoke the final passkey.
+    // [spec:trapezia:req:passkey.store.revocation]
     pub async fn revoke_passkey_after_recovery(
         &self,
         user_id: UserId,
@@ -767,6 +808,7 @@ where
         self.revoke(user_id, passkey_id, true).await
     }
 
+    // [spec:trapezia:req:passkey.store.revocation]
     async fn revoke(
         &self,
         user_id: UserId,
@@ -794,6 +836,7 @@ where
         }
     }
 
+    // [spec:trapezia:req:passkey.ceremony.secrets]
     async fn store_ceremony<S: Serialize>(
         &self,
         kind: CeremonyKind,
@@ -824,6 +867,8 @@ where
         Ok(CeremonyToken(Secret::new(token)))
     }
 
+    // [spec:trapezia:req:passkey.ceremony.registration]
+    // [spec:trapezia:req:passkey.ceremony.authentication]
     async fn take_ceremony(
         &self,
         token: &str,
@@ -846,6 +891,7 @@ where
     }
 }
 
+// [spec:trapezia:syn:passkey.ceremony.inputs]
 fn validate_account_name(value: &str) -> Result<(), Error> {
     if value.is_empty() || value.len() > MAX_ACCOUNT_NAME_BYTES {
         Err(Error::RegistrationFailed)
@@ -854,6 +900,7 @@ fn validate_account_name(value: &str) -> Result<(), Error> {
     }
 }
 
+// [spec:trapezia:req:passkey.ceremony.config]
 fn is_exact_https_origin(origin: &Url) -> bool {
     origin.scheme() == "https"
         && origin.host_str().is_some()
@@ -864,6 +911,7 @@ fn is_exact_https_origin(origin: &Url) -> bool {
         && origin.fragment().is_none()
 }
 
+// [spec:trapezia:syn:passkey.ceremony.inputs]
 fn validate_label(label: Option<&str>) -> Result<Option<String>, Error> {
     match label {
         Some(label) if label.is_empty() || label.len() > MAX_LABEL_BYTES => {
@@ -874,6 +922,7 @@ fn validate_label(label: Option<&str>) -> Result<Option<String>, Error> {
     }
 }
 
+// [spec:trapezia:syn:passkey.ceremony.inputs]
 fn token_hash(token: &str) -> Option<[u8; 32]> {
     if token.len() != TOKEN_ENCODED_LEN || !token.is_ascii() {
         return None;
@@ -885,6 +934,7 @@ fn token_hash(token: &str) -> Option<[u8; 32]> {
     Some(Sha256::digest(decoded).into())
 }
 
+// [spec:trapezia:req:passkey.ceremony.state-codec]
 fn encode_state<T: Serialize>(state: &T) -> Result<Vec<u8>, Error> {
     let encoded = serde_json::to_vec(state).map_err(|_| Error::InvalidState)?;
     if encoded.len() > MAX_STATE_BYTES {
@@ -893,6 +943,7 @@ fn encode_state<T: Serialize>(state: &T) -> Result<Vec<u8>, Error> {
     Ok(encoded)
 }
 
+// [spec:trapezia:req:passkey.ceremony.state-codec]
 fn decode_state<T: DeserializeOwned>(ceremony: &StoredCeremony) -> Result<T, Error> {
     if ceremony.state_format != SERIALIZATION_FORMAT || ceremony.state.len() > MAX_STATE_BYTES {
         return Err(Error::InvalidState);
@@ -900,6 +951,7 @@ fn decode_state<T: DeserializeOwned>(ceremony: &StoredCeremony) -> Result<T, Err
     serde_json::from_slice(&ceremony.state).map_err(|_| Error::InvalidState)
 }
 
+// [spec:trapezia:req:passkey.ceremony.state-codec]
 fn decode_passkey(record: &StoredPasskey) -> Result<Passkey, Error> {
     if record.credential_format != SERIALIZATION_FORMAT || record.credential.len() > MAX_STATE_BYTES
     {
@@ -914,6 +966,7 @@ fn decode_passkey(record: &StoredPasskey) -> Result<Passkey, Error> {
 }
 
 /// PostgreSQL implementation for both durable credentials and single-use ceremony state.
+// [spec:trapezia:def:passkey.store.backends]
 #[derive(Clone)]
 pub struct PgPasskeys {
     pool: PgPool,
@@ -923,6 +976,7 @@ pub struct PgPasskeys {
 }
 
 impl PgPasskeys {
+    // [spec:trapezia:req:passkey.store.credential-persistence]
     pub fn new(
         pool: PgPool,
         accounts_table: &str,
@@ -938,6 +992,7 @@ impl PgPasskeys {
     }
 }
 
+// [spec:trapezia:def:passkey.store.backends]
 #[derive(Debug, thiserror::Error)]
 #[error("postgres passkey store error")]
 pub struct PgError(#[source] sqlx::Error);
@@ -948,6 +1003,7 @@ impl From<sqlx::Error> for PgError {
     }
 }
 
+// [spec:trapezia:req:passkey.store.ceremony-single-use]
 #[async_trait]
 impl CeremonyStore for PgPasskeys {
     type Error = PgError;
@@ -1010,6 +1066,7 @@ impl CeremonyStore for PgPasskeys {
     }
 }
 
+// [spec:trapezia:req:passkey.store.credential-persistence]
 fn decode_stored_passkey(row: &sqlx::postgres::PgRow) -> Result<StoredPasskey, sqlx::Error> {
     Ok(StoredPasskey {
         id: PasskeyId::new(row.try_get("id")?),
@@ -1028,6 +1085,7 @@ fn decode_stored_passkey(row: &sqlx::postgres::PgRow) -> Result<StoredPasskey, s
 impl PasskeyStore for PgPasskeys {
     type Error = PgError;
 
+    // [spec:trapezia:req:passkey.store.credential-persistence]
     async fn ensure_user_handle(&self, user_id: UserId) -> Result<uuid::Uuid, Self::Error> {
         let handle = uuid::Uuid::new_v4();
         let mut transaction = self.pool.begin().await?;
@@ -1050,6 +1108,7 @@ impl PasskeyStore for PgPasskeys {
         Ok(result)
     }
 
+    // [spec:trapezia:req:passkey.store.credential-persistence]
     async fn active_passkeys(&self, user_id: UserId) -> Result<Vec<StoredPasskey>, Self::Error> {
         let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "SELECT id, user_id, credential_id, credential_format, credential, label, created_at, last_used_at, row_version FROM {} WHERE user_id = $1 AND revoked_at IS NULL ORDER BY created_at, id",
@@ -1064,6 +1123,7 @@ impl PasskeyStore for PgPasskeys {
             .map_err(PgError::from)
     }
 
+    // [spec:trapezia:req:passkey.store.credential-persistence]
     async fn active_passkey(
         &self,
         user_id: UserId,
@@ -1083,6 +1143,7 @@ impl PasskeyStore for PgPasskeys {
             .map_err(PgError::from)
     }
 
+    // [spec:trapezia:req:passkey.store.credential-persistence]
     async fn insert_passkey(&self, passkey: NewPasskey) -> Result<(), Self::Error> {
         sqlx::query(sqlx::AssertSqlSafe(format!(
             "INSERT INTO {}(id, user_id, credential_id, credential_format, credential, label, created_at, row_version) VALUES ($1, $2, $3, $4, $5, $6, $7, 0)",
@@ -1100,6 +1161,7 @@ impl PasskeyStore for PgPasskeys {
         Ok(())
     }
 
+    // [spec:trapezia:req:passkey.store.credential-persistence]
     async fn update_passkey(
         &self,
         id: PasskeyId,
@@ -1120,6 +1182,7 @@ impl PasskeyStore for PgPasskeys {
         Ok(result.rows_affected() == 1)
     }
 
+    // [spec:trapezia:sem:passkey.store.listing-and-renaming]
     async fn list_passkeys(&self, user_id: UserId) -> Result<Vec<PasskeySummary>, Self::Error> {
         let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "SELECT id, label, created_at, last_used_at FROM {} WHERE user_id = $1 AND revoked_at IS NULL ORDER BY created_at, id",
@@ -1141,6 +1204,7 @@ impl PasskeyStore for PgPasskeys {
             .map_err(PgError::from)
     }
 
+    // [spec:trapezia:sem:passkey.store.listing-and-renaming]
     async fn rename_passkey(
         &self,
         user_id: UserId,
@@ -1159,6 +1223,7 @@ impl PasskeyStore for PgPasskeys {
         Ok(result.rows_affected() == 1)
     }
 
+    // [spec:trapezia:req:passkey.store.revocation]
     async fn revoke_passkey(
         &self,
         user_id: UserId,
@@ -1396,6 +1461,8 @@ mod tests {
         }
     }
 
+    // [spec:trapezia:syn:passkey.ceremony.inputs/test]
+    // [spec:trapezia:req:passkey.ceremony.secrets/test]
     #[test]
     fn bindings_and_tokens_are_redacted_and_bounded() {
         assert!(CeremonyBinding::new(b"too short").is_err());
@@ -1409,6 +1476,7 @@ mod tests {
         assert!(token_hash("not-a-token").is_none());
     }
 
+    // [spec:trapezia:req:passkey.ceremony.config/test]
     #[test]
     fn configuration_rejects_dangerous_or_impractical_values() {
         let origin = Url::parse("https://login.example.com").unwrap();
@@ -1439,6 +1507,7 @@ mod tests {
         ));
     }
 
+    // [spec:trapezia:syn:passkey.ceremony.inputs/test]
     #[test]
     fn labels_are_bounded() {
         assert!(validate_label(Some("")).is_err());
@@ -1449,6 +1518,7 @@ mod tests {
         );
     }
 
+    // [spec:trapezia:req:passkey.store.ceremony-single-use/test]
     #[tokio::test]
     async fn ceremonies_are_bound_expiring_and_single_use() {
         let store = MemoryCeremonyStore::default();
@@ -1512,6 +1582,10 @@ mod tests {
             .is_none());
     }
 
+    // [spec:trapezia:req:passkey.ceremony.secrets/test]
+    // [spec:trapezia:req:passkey.ceremony.registration/test]
+    // [spec:trapezia:req:passkey.ceremony.authentication/test]
+    // [spec:trapezia:req:passkey.store.revocation/test]
     #[tokio::test]
     async fn software_passkey_completes_registration_and_authentication_once() {
         let origin = Url::parse("https://login.example.com").unwrap();
@@ -1604,6 +1678,8 @@ mod tests {
         ));
     }
 
+    // [spec:trapezia:req:passkey.ceremony.config/test]
+    // [spec:trapezia:req:passkey.ceremony.registration/test]
     #[tokio::test]
     async fn server_rejects_an_unconfigured_origin_with_a_valid_rp_id() {
         let configured_origin = Url::parse("https://login.example.com").unwrap();

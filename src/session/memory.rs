@@ -5,6 +5,7 @@ use chrono::{DateTime, Utc};
 
 use super::SessionId;
 
+// [spec:trapezia:def:session.memory]
 #[derive(Clone)]
 pub struct Session<D: Clone> {
     pub id: SessionId,
@@ -12,6 +13,7 @@ pub struct Session<D: Clone> {
     pub expires_at: DateTime<Utc>,
 }
 
+// [spec:trapezia:req:session.memory.lifecycle]
 impl<D: Clone> std::fmt::Debug for Session<D> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Session")
@@ -22,11 +24,13 @@ impl<D: Clone> std::fmt::Debug for Session<D> {
     }
 }
 
+// [spec:trapezia:def:session.memory]
 #[derive(Debug)]
 pub struct Backend<U: Clone> {
     sessions: RwLock<HashMap<SessionId, Session<U>>>,
 }
 
+// [spec:trapezia:def:session.memory]
 impl<U: Clone> Default for Backend<U> {
     fn default() -> Self {
         Self {
@@ -35,6 +39,7 @@ impl<U: Clone> Default for Backend<U> {
     }
 }
 
+// [spec:trapezia:def:session.memory]
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("Session not found")]
@@ -44,6 +49,7 @@ pub enum Error {
     LockPoisoned,
 }
 
+// [spec:trapezia:req:session.memory.lifecycle]
 #[async_trait]
 impl<D: Clone + Send + Sync> super::SessionBackend for Backend<D> {
     type Error = Error;
@@ -150,6 +156,7 @@ mod tests {
     use super::Backend;
     use crate::session::SessionBackend;
 
+    // [spec:trapezia:req:session.memory.lifecycle/test]
     #[tokio::test]
     async fn extension_is_persisted() {
         let backend = Backend::default();
@@ -168,6 +175,7 @@ mod tests {
         assert_eq!(loaded.expires_at, extended_expiry);
     }
 
+    // [spec:trapezia:req:session.memory.lifecycle/test]
     #[tokio::test]
     async fn extension_into_the_past_revokes_the_session() {
         let backend = Backend::default();

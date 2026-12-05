@@ -18,10 +18,13 @@ use crate::session::SessionBackend;
 #[cfg(feature = "redis")]
 use crate::{session, PREFIX};
 
+// [spec:trapezia:req:magic-link.strategy.consumption-and-lockout]
 #[cfg(feature = "redis")]
 const MAX_FAILED_ATTEMPTS: u8 = 5;
+// [spec:trapezia:req:magic-link.strategy.key-and-redaction]
 const MIN_HMAC_KEY_BYTES: usize = 32;
 
+// [spec:trapezia:def:magic-link.strategy]
 pub struct Config<S: MagicLinkSession, G: MagicLinkGenerator> {
     pub session_backend: S,
     pub link_generator: G,
@@ -30,6 +33,7 @@ pub struct Config<S: MagicLinkSession, G: MagicLinkGenerator> {
     pub session_expiry: Duration,
 }
 
+// [spec:trapezia:def:magic-link.strategy]
 pub struct MagicLinkStrategy<S: MagicLinkSession, G: MagicLinkGenerator> {
     session_backend: S,
     link_generator: G,
@@ -57,6 +61,8 @@ impl<S: MagicLinkSession, G: MagicLinkGenerator> MagicLinkStrategy<S, G> {
         }
     }
 
+    // [spec:trapezia:req:magic-link.strategy.hmac-storage]
+    // [spec:trapezia:sem:magic-link.strategy.generators-and-payload]
     pub async fn generate_magic_link(
         &self,
         data: &S::MagicLinkData,
@@ -72,6 +78,8 @@ impl<S: MagicLinkSession, G: MagicLinkGenerator> MagicLinkStrategy<S, G> {
         Ok(magic_link)
     }
 
+    // [spec:trapezia:req:magic-link.strategy.hmac-storage]
+    // [spec:trapezia:sem:magic-link.strategy.generators-and-payload]
     pub async fn verify_magic_link(
         &self,
         identity_key: &str,
@@ -85,6 +93,8 @@ impl<S: MagicLinkSession, G: MagicLinkGenerator> MagicLinkStrategy<S, G> {
         Ok(result.is_some())
     }
 
+    // [spec:trapezia:req:magic-link.strategy.hmac-storage]
+    // [spec:trapezia:sem:magic-link.strategy.generators-and-payload]
     pub async fn create_session(
         &self,
         identity_key: &str,
@@ -98,9 +108,11 @@ impl<S: MagicLinkSession, G: MagicLinkGenerator> MagicLinkStrategy<S, G> {
     }
 }
 
+// [spec:trapezia:def:magic-link.strategy]
 pub struct MagicLinkVerificationKey(Secret<Vec<u8>>);
 
 impl MagicLinkVerificationKey {
+    // [spec:trapezia:req:magic-link.strategy.key-and-redaction]
     pub fn new(key: Vec<u8>) -> Result<Self, ConfigurationError> {
         if key.len() < MIN_HMAC_KEY_BYTES {
             return Err(ConfigurationError::VerificationKeyTooShort);
@@ -108,6 +120,7 @@ impl MagicLinkVerificationKey {
         Ok(Self(Secret::new(key)))
     }
 
+    // [spec:trapezia:req:magic-link.strategy.hmac-storage]
     fn mac(&self, identity_secret: &str) -> String {
         let mut mac = Hmac::<Sha256>::new_from_slice(self.0.expose_secret())
             .expect("HMAC-SHA256 accepts keys of every size");
@@ -116,23 +129,27 @@ impl MagicLinkVerificationKey {
     }
 }
 
+// [spec:trapezia:req:magic-link.strategy.key-and-redaction]
 impl std::fmt::Debug for MagicLinkVerificationKey {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("MagicLinkVerificationKey([REDACTED])")
     }
 }
 
+// [spec:trapezia:def:magic-link.strategy]
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum ConfigurationError {
     #[error("magic-link verification keys must contain at least {MIN_HMAC_KEY_BYTES} bytes")]
     VerificationKeyTooShort,
 }
 
+// [spec:trapezia:def:magic-link.strategy]
 pub struct MagicLink {
     identity_secret: Secret<String>,
     identity_key: String,
 }
 
+// [spec:trapezia:def:magic-link.strategy]
 impl MagicLink {
     pub fn expose_secret(&self) -> &str {
         self.identity_secret.expose_secret()
@@ -143,6 +160,7 @@ impl MagicLink {
     }
 }
 
+// [spec:trapezia:req:magic-link.strategy.key-and-redaction]
 impl std::fmt::Debug for MagicLink {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("MagicLink")
@@ -152,12 +170,15 @@ impl std::fmt::Debug for MagicLink {
     }
 }
 
+// [spec:trapezia:def:magic-link.strategy]
 pub trait MagicLinkGenerator {
     fn random(&self) -> MagicLink;
 }
 
+// [spec:trapezia:def:magic-link.strategy]
 pub struct UuidSecret;
 
+// [spec:trapezia:sem:magic-link.strategy.generators-and-payload]
 impl MagicLinkGenerator for UuidSecret {
     fn random(&self) -> MagicLink {
         let mut secret = [0_u8; 32];
@@ -169,8 +190,10 @@ impl MagicLinkGenerator for UuidSecret {
     }
 }
 
+// [spec:trapezia:def:magic-link.strategy]
 pub struct NumericSecret;
 
+// [spec:trapezia:sem:magic-link.strategy.generators-and-payload]
 impl MagicLinkGenerator for NumericSecret {
     fn random(&self) -> MagicLink {
         let between = Uniform::from(0..=9);
@@ -188,6 +211,7 @@ impl MagicLinkGenerator for NumericSecret {
     }
 }
 
+// [spec:trapezia:def:magic-link.strategy]
 #[async_trait]
 pub trait MagicLinkSession: SessionBackend {
     type MagicLinkData;
@@ -214,6 +238,7 @@ pub trait MagicLinkSession: SessionBackend {
     ) -> Result<Option<Self::Session>, Self::Error>;
 }
 
+// [spec:trapezia:def:magic-link.strategy]
 #[cfg_attr(feature = "redis", derive(serde::Serialize, serde::Deserialize))]
 pub struct MagicLinkPayload<D> {
     identity_secret_mac: String,
@@ -221,6 +246,7 @@ pub struct MagicLinkPayload<D> {
     data: D,
 }
 
+// [spec:trapezia:sem:magic-link.strategy.generators-and-payload]
 impl<D> MagicLinkPayload<D> {
     pub fn new(identity_secret_mac: String, identity_key: String, data: D) -> Self {
         Self {
@@ -251,6 +277,7 @@ where
 {
     type MagicLinkData = Self::SessionData;
 
+    // [spec:trapezia:req:magic-link.strategy.hmac-storage]
     async fn store_magic_link(
         &self,
         identity_key: &str,
@@ -275,6 +302,8 @@ where
         Ok(())
     }
 
+    // [spec:trapezia:req:magic-link.strategy.hmac-storage]
+    // [spec:trapezia:req:magic-link.strategy.consumption-and-lockout]
     async fn verify_magic_link(
         &self,
         identity_key: &str,
@@ -335,6 +364,7 @@ where
         Ok(Some(magic_link_data))
     }
 
+    // [spec:trapezia:req:magic-link.strategy.consumption-and-lockout]
     async fn consume_magic_link(
         &self,
         identity_key: &str,
@@ -373,6 +403,7 @@ where
 mod tests {
     use super::*;
 
+    // [spec:trapezia:req:magic-link.strategy.hmac-storage/test]
     #[test]
     fn hmac_is_stable_and_keyed() {
         let first = MagicLinkVerificationKey::new(vec![1; 32]).unwrap();
@@ -383,6 +414,7 @@ mod tests {
         assert_ne!(first.mac("12345678"), second.mac("12345678"));
     }
 
+    // [spec:trapezia:req:magic-link.strategy.key-and-redaction/test]
     #[test]
     fn secrets_are_redacted_and_keys_are_validated() {
         let link = NumericSecret.random();
@@ -393,6 +425,7 @@ mod tests {
         );
     }
 
+    // [spec:trapezia:req:magic-link.strategy.hmac-storage/test]
     #[cfg(feature = "redis")]
     #[test]
     fn serialized_redis_payload_contains_a_mac_not_the_numeric_secret() {

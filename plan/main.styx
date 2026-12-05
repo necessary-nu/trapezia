@@ -1,0 +1,230 @@
+name trapezia
+
+source {
+    url "git@github.com:necessary-nu/trapezia.git"
+    ref main
+}
+
+children (
+    {
+        id foundation
+        title "Shared PostgreSQL and crate foundation"
+        kind @feat
+        children (
+            {
+                id foundation.postgres
+                title "PostgreSQL identifier quoting and table name safety"
+                implements {
+                    main ([spec:trapezia:req:postgres.identifier] [spec:trapezia:req:postgres.identifier.quote-escaping])
+                }
+            }
+        )
+    }
+
+    {
+        id identity
+        title "User identity, usernames, and password storage"
+        kind @feat
+        children (
+            {
+                id identity.username
+                title "Validated case-insensitive ASCII and email usernames"
+                implements {
+                    main ([spec:trapezia:def:username.type] [spec:trapezia:syn:username.type.validation] [spec:trapezia:sem:username.type.case-insensitive])
+                }
+            }
+
+            {
+                id identity.user
+                title "Identity-only User model and PgUsers store"
+                implements {
+                    main ([spec:trapezia:def:user.identity] [spec:trapezia:req:user.identity.pg-persistence] [spec:trapezia:req:user.identity.lookup])
+                }
+                deps (foundation.postgres identity.username)
+            }
+
+            {
+                id identity.password-store
+                title "Separate password credential store and PgPasswords"
+                implements {
+                    main ([spec:trapezia:def:password.store] [spec:trapezia:req:password.store.verify] [spec:trapezia:req:password.store.lifecycle])
+                }
+                deps (foundation.postgres identity.user strategy.password)
+            }
+        )
+    }
+
+    {
+        id session
+        title "Session backends and lifecycle"
+        kind @feat
+        children (
+            {
+                id session.core
+                title "SessionBackend trait and session identifiers"
+                implements {
+                    main ([spec:trapezia:def:session.backend] [spec:trapezia:sem:session.backend.identifiers])
+                }
+            }
+
+            {
+                id session.memory
+                title "In-memory session store backend"
+                implements {
+                    main ([spec:trapezia:def:session.memory] [spec:trapezia:req:session.memory.lifecycle])
+                }
+                deps (session.core)
+            }
+
+            {
+                id session.redis
+                title "Redis session store backend"
+                implements {
+                    main ([spec:trapezia:def:session.redis] [spec:trapezia:req:session.redis.persistence])
+                }
+                deps (session.core)
+            }
+        )
+    }
+
+    {
+        id strategy
+        title "Authentication strategies"
+        kind @feat
+        children (
+            {
+                id strategy.password
+                title "Peppered Argon2id password hashing strategy"
+                implements {
+                    main (
+                        [spec:trapezia:def:password.strategy]
+                        [spec:trapezia:req:password.strategy.parameters]
+                        [spec:trapezia:req:password.strategy.input-bounds]
+                        [spec:trapezia:req:password.strategy.hashing]
+                    )
+                }
+            }
+
+            {
+                id strategy.magic-link
+                title "Keyed HMAC magic-link authentication strategy"
+                implements {
+                    main (
+                        [spec:trapezia:def:magic-link.strategy]
+                        [spec:trapezia:req:magic-link.strategy.key-and-redaction]
+                        [spec:trapezia:req:magic-link.strategy.hmac-storage]
+                        [spec:trapezia:req:magic-link.strategy.consumption-and-lockout]
+                        [spec:trapezia:sem:magic-link.strategy.generators-and-payload]
+                    )
+                }
+                deps (session.core session.redis)
+            }
+
+            {
+                id strategy.bankid
+                title "BankID authentication, signing, and QR polling strategy"
+                implements {
+                    main ([spec:trapezia:def:bankid.strategy] [spec:trapezia:syn:bankid.strategy.qr-code] [spec:trapezia:req:bankid.strategy.lifecycle])
+                }
+                deps (session.core session.redis)
+            }
+        )
+    }
+
+    {
+        id appauth
+        title "Application token authentication and authorization"
+        kind @feat
+        children (
+            {
+                id appauth.core
+                title "Application token codec, verification, and access policy"
+                implements {
+                    main (
+                        [spec:trapezia:def:appauth.token]
+                        [spec:trapezia:def:appauth.policy]
+                        [spec:trapezia:syn:appauth.token.wire-format]
+                        [spec:trapezia:req:appauth.token.bounded-parse]
+                        [spec:trapezia:req:appauth.token.digest-verify]
+                        [spec:trapezia:req:appauth.token.secret-redaction]
+                        [spec:trapezia:req:appauth.token.active-state]
+                        [spec:trapezia:req:appauth.policy.evaluation]
+                        [spec:trapezia:req:appauth.policy.input-bounds]
+                        [spec:trapezia:def:appauth.policy.manager]
+                        [spec:trapezia:req:appauth.policy.future-expiry]
+                        [spec:trapezia:sem:appauth.policy.lifecycle]
+                    )
+                }
+            }
+
+            {
+                id appauth.postgres
+                title "PostgreSQL split verifier and manager authority"
+                implements {
+                    main ([spec:trapezia:def:appauth.postgres] [spec:trapezia:req:appauth.postgres.verifier-lookup] [spec:trapezia:req:appauth.postgres.manager-writes])
+                }
+                deps (foundation.postgres appauth.core)
+            }
+        )
+    }
+
+    {
+        id passkey
+        title "WebAuthn passkey authentication and storage"
+        kind @feat
+        children (
+            {
+                id passkey.ceremony
+                title "WebAuthn passkey configuration and ceremony engine"
+                implements {
+                    main (
+                        [spec:trapezia:def:passkey.ceremony]
+                        [spec:trapezia:def:passkey.ceremony.artifacts]
+                        [spec:trapezia:req:passkey.ceremony.config]
+                        [spec:trapezia:syn:passkey.ceremony.inputs]
+                        [spec:trapezia:req:passkey.ceremony.secrets]
+                        [spec:trapezia:req:passkey.ceremony.state-codec]
+                        [spec:trapezia:req:passkey.ceremony.registration]
+                        [spec:trapezia:req:passkey.ceremony.authentication]
+                    )
+                }
+                deps (identity.user)
+            }
+
+            {
+                id passkey.storage
+                title "Passkey ceremony and credential stores with PostgreSQL persistence"
+                implements {
+                    main (
+                        [spec:trapezia:def:passkey.store]
+                        [spec:trapezia:def:passkey.store.records]
+                        [spec:trapezia:def:passkey.store.backends]
+                        [spec:trapezia:req:passkey.store.ceremony-single-use]
+                        [spec:trapezia:req:passkey.store.credential-persistence]
+                        [spec:trapezia:sem:passkey.store.listing-and-renaming]
+                        [spec:trapezia:req:passkey.store.revocation]
+                        [spec:trapezia:req:passkey.store.redaction]
+                    )
+                }
+                deps (foundation.postgres identity.user passkey.ceremony)
+            }
+        )
+    }
+
+    {
+        id infra
+        title "Database schemas, roles, and CI harness"
+        kind @chore
+        children (
+            {
+                id infra.postgres-schema
+                title "PostgreSQL schema, migrations, and least-privilege roles"
+            }
+
+            {
+                id infra.ci-harness
+                title "CI workflow, dependency policy, and Docker test scripts"
+            }
+        )
+    }
+)

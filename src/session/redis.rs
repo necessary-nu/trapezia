@@ -9,6 +9,7 @@ use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use super::SessionId;
 use crate::PREFIX;
 
+// [spec:trapezia:def:session.redis]
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Session<D: Clone> {
     pub id: SessionId,
@@ -16,6 +17,7 @@ pub struct Session<D: Clone> {
     pub expires_at: DateTime<Utc>,
 }
 
+// [spec:trapezia:req:session.redis.persistence]
 impl<D: Clone> std::fmt::Debug for Session<D> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Session")
@@ -26,11 +28,13 @@ impl<D: Clone> std::fmt::Debug for Session<D> {
     }
 }
 
+// [spec:trapezia:def:session.redis]
 pub struct Backend<D: Clone> {
     pub(crate) pool: deadpool_redis::Pool,
     _data: PhantomData<D>,
 }
 
+// [spec:trapezia:def:session.redis]
 impl<U: Clone> Backend<U> {
     pub fn new(url: &str) -> Result<Self, deadpool_redis::CreatePoolError> {
         let config = Config::from_url(url);
@@ -49,6 +53,7 @@ impl<U: Clone> Backend<U> {
     }
 }
 
+// [spec:trapezia:def:session.redis]
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("Error establishing connection to Redis pool")]
@@ -70,6 +75,7 @@ pub enum Error {
     InvalidTtl,
 }
 
+// [spec:trapezia:def:session.redis]
 #[derive(Debug, Clone, Copy)]
 pub enum Ttl {
     Seconds(u64),
@@ -78,6 +84,7 @@ pub enum Ttl {
     Invalid,
 }
 
+// [spec:trapezia:def:session.redis]
 impl From<i64> for Ttl {
     fn from(value: i64) -> Self {
         match value {
@@ -89,12 +96,14 @@ impl From<i64> for Ttl {
     }
 }
 
+// [spec:trapezia:def:session.redis]
 impl FromRedisValue for Ttl {
     fn from_redis_value(v: &redis::Value) -> redis::RedisResult<Self> {
         i64::from_redis_value(v).map(Ttl::from)
     }
 }
 
+// [spec:trapezia:req:session.redis.persistence]
 #[async_trait]
 impl<D> super::SessionBackend for Backend<D>
 where

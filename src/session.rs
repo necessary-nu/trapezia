@@ -8,21 +8,25 @@ pub mod memory;
 #[cfg(feature = "redis")]
 pub mod redis;
 
+// [spec:trapezia:def:session.backend]
 #[nova::newtype(sqlx, serde, copy)]
 pub type PasswordResetId = uuid::Uuid;
 
+// [spec:trapezia:sem:session.backend.identifiers]
 impl PasswordResetId {
     pub fn new() -> Self {
         PasswordResetId(uuid::Uuid::new_v4())
     }
 }
 
+// [spec:trapezia:sem:session.backend.identifiers]
 impl Default for PasswordResetId {
     fn default() -> Self {
         Self::new()
     }
 }
 
+// [spec:trapezia:def:session.backend]
 #[async_trait]
 pub trait SessionBackend: Send + Sync {
     type Error: std::error::Error + Send + Sync + 'static;
@@ -43,27 +47,32 @@ pub trait SessionBackend: Send + Sync {
     async fn expire(&self, session: SessionId) -> Result<(), Self::Error>;
 }
 
+// [spec:trapezia:def:session.backend]
 #[nova::newtype(sqlx, serde, copy)]
 pub type SessionId = uuid::Uuid;
 
+// [spec:trapezia:sem:session.backend.identifiers]
 impl SessionId {
     pub fn new() -> Self {
         SessionId(uuid::Uuid::new_v4())
     }
 }
 
+// [spec:trapezia:sem:session.backend.identifiers]
 impl Default for SessionId {
     fn default() -> Self {
         Self::new()
     }
 }
 
+// [spec:trapezia:sem:session.backend.identifiers]
 impl Display for SessionId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         Display::fmt(&**self, f)
     }
 }
 
+// [spec:trapezia:sem:session.backend.identifiers]
 impl TryFrom<&str> for SessionId {
     type Error = uuid::Error;
 
@@ -73,12 +82,14 @@ impl TryFrom<&str> for SessionId {
     }
 }
 
+// [spec:trapezia:sem:session.backend.identifiers]
 impl From<Uuid> for SessionId {
     fn from(value: Uuid) -> Self {
         Self(value)
     }
 }
 
+// [spec:trapezia:sem:session.backend.identifiers]
 impl TryFrom<String> for SessionId {
     type Error = uuid::Error;
 

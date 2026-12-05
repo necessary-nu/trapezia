@@ -1,0 +1,58 @@
+generated_at 2026-12-05T02:29:52.153139Z
+
+seal e08a9ff2e4599276
+
+files (
+    {path Cargo.toml, code_loc 38, function_count 0, max_cyclomatic 0, duplicate_memberships 0}
+    {path README.md, code_loc 0, function_count 0, max_cyclomatic 0, duplicate_memberships 0}
+    {path deny.toml, code_loc 26, function_count 0, max_cyclomatic 0, duplicate_memberships 0}
+    {path examples/makeuser.rs, code_loc 33, function_count 1, max_cyclomatic 1, duplicate_memberships 0}
+    {path examples/server.rs, code_loc 3, function_count 1, max_cyclomatic 1, duplicate_memberships 0}
+    {path plan/main.styx, code_loc 6, function_count 0, max_cyclomatic 0, duplicate_memberships 0}
+    {path resources/postgres_appauth_login_settings.sql, code_loc 6, function_count 0, max_cyclomatic 0, duplicate_memberships 0}
+    {path resources/postgres_appauth_roles.sql, code_loc 19, function_count 0, max_cyclomatic 0, duplicate_memberships 0}
+    {path resources/postgres_appauth_v3_migration.sql, code_loc 35, function_count 0, max_cyclomatic 0, duplicate_memberships 0}
+    {path resources/postgres_passkey_roles.sql, code_loc 17, function_count 0, max_cyclomatic 0, duplicate_memberships 0}
+    {path resources/postgres_setup.sql, code_loc 72, function_count 0, max_cyclomatic 0, duplicate_memberships 0}
+    {path resources/postgres_users_v4_migration.sql, code_loc 42, function_count 0, max_cyclomatic 0, duplicate_memberships 0}
+    {path rust-toolchain.toml, code_loc 4, function_count 0, max_cyclomatic 0, duplicate_memberships 0}
+    {path scripts/test_appauth_migration.sh, code_loc 22, function_count 0, max_cyclomatic 0, duplicate_memberships 0}
+    {path scripts/test_postgres_docker.sh, code_loc 99, function_count 0, max_cyclomatic 0, duplicate_memberships 0}
+    {path scripts/test_users_v4_migration.sh, code_loc 29, function_count 0, max_cyclomatic 0, duplicate_memberships 0}
+    {path shell.nix, code_loc 9, function_count 0, max_cyclomatic 0, duplicate_memberships 0}
+    {path src/appauth/mod.rs, code_loc 1046, function_count 71, max_cyclomatic 9, duplicate_memberships 31}
+    {path src/appauth/postgres.rs, code_loc 272, function_count 10, max_cyclomatic 2, duplicate_memberships 4}
+    {path src/lib.rs, code_loc 11, function_count 0, max_cyclomatic 0, duplicate_memberships 0}
+    {path src/passkey.rs, code_loc 1497, function_count 72, max_cyclomatic 7, duplicate_memberships 12}
+    {path src/password.rs, code_loc 142, function_count 8, max_cyclomatic 5, duplicate_memberships 2}
+    {path src/postgres.rs, code_loc 26, function_count 3, max_cyclomatic 1, duplicate_memberships 0}
+    {path src/session.rs, code_loc 72, function_count 8, max_cyclomatic 1, duplicate_memberships 2}
+    {path src/session/memory.rs, code_loc 140, function_count 8, max_cyclomatic 6, duplicate_memberships 1}
+    {path src/session/redis.rs, code_loc 173, function_count 9, max_cyclomatic 7, duplicate_memberships 2}
+    {path src/strategy/bankid.rs, code_loc 381, function_count 16, max_cyclomatic 9, duplicate_memberships 4}
+    {path src/strategy/magic_link.rs, code_loc 355, function_count 22, max_cyclomatic 4, duplicate_memberships 6}
+    {path src/strategy/mod.rs, code_loc 4, function_count 0, max_cyclomatic 0, duplicate_memberships 0}
+    {path src/strategy/password.rs, code_loc 184, function_count 10, max_cyclomatic 6, duplicate_memberships 0}
+    {path src/user.rs, code_loc 64, function_count 3, max_cyclomatic 1, duplicate_memberships 0}
+    {path src/user/postgres.rs, code_loc 116, function_count 8, max_cyclomatic 3, duplicate_memberships 2}
+    {path src/username/ascii.rs, code_loc 95, function_count 10, max_cyclomatic 6, duplicate_memberships 6}
+    {path src/username/email.rs, code_loc 89, function_count 10, max_cyclomatic 4, duplicate_memberships 6}
+    {path src/username/mod.rs, code_loc 29, function_count 3, max_cyclomatic 1, duplicate_memberships 2}
+    {path tests/appauth_postgres.rs, code_loc 143, function_count 4, max_cyclomatic 1, duplicate_memberships 2}
+    {path tests/passkey_postgres.rs, code_loc 99, function_count 1, max_cyclomatic 2, duplicate_memberships 0}
+)
+
+directories (
+    {path "", test_ratio_milli 0}
+    {path examples, test_ratio_milli 0}
+    {path plan, test_ratio_milli 0}
+    {path resources, test_ratio_milli 0}
+    {path scripts, test_ratio_milli 0}
+    {path src, test_ratio_milli 288}
+    {path src/appauth, test_ratio_milli 352}
+    {path src/session, test_ratio_milli 122}
+    {path src/strategy, test_ratio_milli 87}
+    {path src/user, test_ratio_milli 0}
+    {path src/username, test_ratio_milli 0}
+    {path tests, test_ratio_milli 0}
+)

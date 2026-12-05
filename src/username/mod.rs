@@ -3,6 +3,8 @@ pub mod email;
 
 use std::{fmt::Debug, ops::Deref, str::FromStr};
 
+// [spec:trapezia:def:username.type]
+// [spec:trapezia:sem:username.type.case-insensitive]
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(transparent)]
 pub struct Username<T: UsernameType>(T);
@@ -13,6 +15,7 @@ impl<T: UsernameType + Debug> Debug for Username<T> {
     }
 }
 
+// [spec:trapezia:def:username.type]
 pub trait UsernameType:
     Deref<Target = str> + FromStr<Err = Self::TryIntoError> + Sync + Send + Clone
 {
@@ -21,6 +24,7 @@ pub trait UsernameType:
     fn into_inner(self) -> String;
 }
 
+// [spec:trapezia:def:username.type]
 impl<U: UsernameType> FromStr for Username<U> {
     type Err = U::Err;
 
@@ -29,6 +33,8 @@ impl<U: UsernameType> FromStr for Username<U> {
     }
 }
 
+// [spec:trapezia:def:username.type]
+// [spec:trapezia:sem:username.type.case-insensitive]
 impl<T: UsernameType> Deref for Username<T> {
     type Target = str;
 

@@ -10,6 +10,7 @@ use secrecy::{ExposeSecret, Secret};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 
+// [spec:trapezia:def:appauth.postgres]
 pub use postgres::{Manager as PgManager, Verifier as PgVerifier};
 
 const TOKEN_PREFIX: &str = "trapezia_app";
@@ -17,6 +18,7 @@ const TOKEN_VERSION: &str = "v1";
 const TOKEN_SECRET_BYTES: usize = 32;
 const TOKEN_SECRET_ENCODED_BYTES: usize = 43;
 const UUID_HYPHENATED_BYTES: usize = 36;
+// [spec:trapezia:syn:appauth.token.wire-format]
 const TOKEN_BYTES: usize = TOKEN_PREFIX.len()
     + 1
     + TOKEN_VERSION.len()
@@ -30,12 +32,15 @@ const MAX_METADATA_BYTES: usize = 16 * 1_024;
 const MAX_AUTHORIZATION_COMPONENT_BYTES: usize = 256;
 const MAX_SCOPES: usize = 64;
 
+// [spec:trapezia:def:appauth.token]
 #[nova::newtype(serde, sqlx, copy, new)]
 pub type AppAuthId = uuid::Uuid;
 
+// [spec:trapezia:def:appauth.token]
 #[nova::newtype(serde, sqlx, copy, new)]
 pub type CredentialId = uuid::Uuid;
 
+// [spec:trapezia:def:appauth.token]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Expiry {
     Never,
@@ -57,15 +62,18 @@ impl Expiry {
         }
     }
 
+    // [spec:trapezia:req:appauth.token.active-state]
     pub fn is_expired_at(self, now: DateTime<Utc>) -> bool {
         matches!(self, Self::At(expires_at) if expires_at <= now)
     }
 }
 
+// [spec:trapezia:def:appauth.policy]
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Scope(String);
 
 impl Scope {
+    // [spec:trapezia:req:appauth.policy.input-bounds]
     pub fn new(value: impl Into<String>) -> Result<Self, ValidationError> {
         let value = value.into();
         validate_authorization_component("scope", &value)?;
@@ -77,10 +85,12 @@ impl Scope {
     }
 }
 
+// [spec:trapezia:def:appauth.policy]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Audience(String);
 
 impl Audience {
+    // [spec:trapezia:req:appauth.policy.input-bounds]
     pub fn new(value: impl Into<String>) -> Result<Self, ValidationError> {
         let value = value.into();
         validate_authorization_component("audience", &value)?;
@@ -92,10 +102,12 @@ impl Audience {
     }
 }
 
+// [spec:trapezia:def:appauth.policy]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TenantId(String);
 
 impl TenantId {
+    // [spec:trapezia:req:appauth.policy.input-bounds]
     pub fn new(value: impl Into<String>) -> Result<Self, ValidationError> {
         let value = value.into();
         validate_authorization_component("tenant", &value)?;
@@ -107,6 +119,7 @@ impl TenantId {
     }
 }
 
+// [spec:trapezia:def:appauth.policy]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Authorization {
     audience: Audience,
@@ -128,6 +141,7 @@ impl Authorization {
         self
     }
 
+    // [spec:trapezia:req:appauth.policy.input-bounds]
     pub fn add_scope(mut self, scope: Scope) -> Result<Self, ValidationError> {
         self.scopes.insert(scope);
         if self.scopes.len() > MAX_SCOPES {
@@ -148,6 +162,7 @@ impl Authorization {
         self.scopes.iter()
     }
 
+    // [spec:trapezia:req:appauth.policy.evaluation]
     fn permits(&self, policy: &AccessPolicy) -> bool {
         self.audience == policy.audience
             && self.tenant == policy.tenant
@@ -173,6 +188,7 @@ impl Authorization {
     }
 }
 
+// [spec:trapezia:def:appauth.policy]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AccessPolicy {
     audience: Audience,
@@ -194,6 +210,7 @@ impl AccessPolicy {
         self
     }
 
+    // [spec:trapezia:req:appauth.policy.input-bounds]
     pub fn require_scope(mut self, scope: Scope) -> Result<Self, ValidationError> {
         self.required_scopes.insert(scope);
         if self.required_scopes.len() > MAX_SCOPES {
@@ -203,6 +220,7 @@ impl AccessPolicy {
     }
 }
 
+// [spec:trapezia:def:appauth.policy]
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum ValidationError {
     #[error("application name must contain between 1 and {MAX_NAME_BYTES} bytes")]
@@ -221,6 +239,7 @@ pub enum ValidationError {
     TooManyScopes,
 }
 
+// [spec:trapezia:req:appauth.policy.input-bounds]
 fn validate_authorization_component(
     field: &'static str,
     value: &str,
@@ -234,6 +253,7 @@ fn validate_authorization_component(
     Ok(())
 }
 
+// [spec:trapezia:def:appauth.policy.manager]
 #[derive(Clone)]
 pub struct NewAppAuth {
     name: String,
@@ -243,6 +263,7 @@ pub struct NewAppAuth {
     credential_expiry: Expiry,
 }
 
+// [spec:trapezia:req:appauth.token.secret-redaction]
 impl std::fmt::Debug for NewAppAuth {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("NewAppAuth")
@@ -259,6 +280,7 @@ impl std::fmt::Debug for NewAppAuth {
 }
 
 impl NewAppAuth {
+    // [spec:trapezia:req:appauth.policy.input-bounds]
     pub fn new(
         name: impl Into<String>,
         authorization: Authorization,
@@ -278,6 +300,7 @@ impl NewAppAuth {
         })
     }
 
+    // [spec:trapezia:req:appauth.policy.input-bounds]
     pub fn with_description(
         mut self,
         description: impl Into<String>,
@@ -290,6 +313,7 @@ impl NewAppAuth {
         Ok(self)
     }
 
+    // [spec:trapezia:req:appauth.policy.input-bounds]
     pub fn with_meta(mut self, meta: serde_json::Value) -> Result<Self, ValidationError> {
         if serde_json::to_vec(&meta)
             .map(|encoded| encoded.len() > MAX_METADATA_BYTES)
@@ -302,6 +326,7 @@ impl NewAppAuth {
     }
 }
 
+// [spec:trapezia:def:appauth.token]
 #[derive(Clone)]
 pub struct AppAuth {
     pub id: AppAuthId,
@@ -313,6 +338,7 @@ pub struct AppAuth {
     pub disabled_at: Option<DateTime<Utc>>,
 }
 
+// [spec:trapezia:req:appauth.token.secret-redaction]
 impl std::fmt::Debug for AppAuth {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("AppAuth")
@@ -330,6 +356,7 @@ impl std::fmt::Debug for AppAuth {
     }
 }
 
+// [spec:trapezia:def:appauth.token]
 #[derive(Debug, Clone)]
 pub struct AppCredential {
     pub id: CredentialId,
@@ -339,13 +366,17 @@ pub struct AppCredential {
     pub revoked_at: Option<DateTime<Utc>>,
 }
 
+// [spec:trapezia:def:appauth.token]
+// [spec:trapezia:req:appauth.token.secret-redaction]
 pub struct AppAuthToken(Secret<String>);
 
 impl AppAuthToken {
+    // [spec:trapezia:req:appauth.token.secret-redaction]
     pub fn expose_secret(&self) -> &str {
         self.0.expose_secret()
     }
 
+    // [spec:trapezia:syn:appauth.token.wire-format]
     fn generate(id: CredentialId) -> Result<(Self, Secret<[u8; TOKEN_SECRET_BYTES]>), rand::Error> {
         let mut secret = [0_u8; TOKEN_SECRET_BYTES];
         OsRng.try_fill_bytes(&mut secret)?;
@@ -360,6 +391,7 @@ impl AppAuthToken {
         Ok((Self(Secret::new(token)), secret))
     }
 
+    // [spec:trapezia:req:appauth.token.bounded-parse]
     fn parse(value: &str) -> Option<(CredentialId, Secret<[u8; TOKEN_SECRET_BYTES]>)> {
         if value.len() != TOKEN_BYTES || !value.is_ascii() {
             return None;
@@ -391,12 +423,14 @@ impl AppAuthToken {
     }
 }
 
+// [spec:trapezia:req:appauth.token.secret-redaction]
 impl std::fmt::Debug for AppAuthToken {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("AppAuthToken([REDACTED])")
     }
 }
 
+// [spec:trapezia:def:appauth.policy.manager]
 #[derive(Debug)]
 pub struct CreatedAppAuth {
     pub app_auth: AppAuth,
@@ -404,12 +438,14 @@ pub struct CreatedAppAuth {
     pub token: AppAuthToken,
 }
 
+// [spec:trapezia:def:appauth.policy.manager]
 #[derive(Debug)]
 pub struct CreatedCredential {
     pub credential: AppCredential,
     pub token: AppAuthToken,
 }
 
+// [spec:trapezia:def:appauth.token]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) struct TokenDigest([u8; 32]);
 
@@ -422,6 +458,7 @@ impl TokenDigest {
         &self.0
     }
 
+    // [spec:trapezia:req:appauth.token.digest-verify]
     fn from_secret(secret: &[u8]) -> Self {
         let hash = Sha256::digest(secret);
         let mut digest = [0_u8; 32];
@@ -429,12 +466,14 @@ impl TokenDigest {
         Self(digest)
     }
 
+    // [spec:trapezia:req:appauth.token.digest-verify]
     fn matches_secret(&self, secret: &[u8]) -> bool {
         let supplied = Self::from_secret(secret);
         bool::from(self.0.ct_eq(&supplied.0))
     }
 }
 
+// [spec:trapezia:req:appauth.token.secret-redaction]
 impl std::fmt::Debug for TokenDigest {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("TokenDigest([REDACTED])")
@@ -463,6 +502,8 @@ pub struct StoredCredential {
 }
 
 impl StoredCredential {
+    // [spec:trapezia:req:appauth.token.active-state]
+    // [spec:trapezia:req:appauth.token.digest-verify]
     fn authenticate(&self, now: DateTime<Utc>, secret: &[u8]) -> Result<(), InvalidCredential> {
         let token_matches = self.token_digest.matches_secret(secret);
         let is_active = self.app_auth.disabled_at.is_none()
@@ -477,6 +518,7 @@ impl StoredCredential {
     }
 }
 
+// [spec:trapezia:req:appauth.token.secret-redaction]
 impl std::fmt::Debug for StoredCredential {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("StoredCredential")
@@ -487,11 +529,14 @@ impl std::fmt::Debug for StoredCredential {
     }
 }
 
+// [spec:trapezia:def:appauth.policy.manager]
 mod sealed {
     pub trait Verifier {}
     pub trait Manager {}
 }
 
+// [spec:trapezia:def:appauth.token]
+// [spec:trapezia:def:appauth.policy.manager]
 #[doc(hidden)]
 #[async_trait]
 pub trait CredentialVerifier: sealed::Verifier + Send + Sync {
@@ -500,6 +545,7 @@ pub trait CredentialVerifier: sealed::Verifier + Send + Sync {
     async fn find(&self, id: CredentialId) -> Result<Option<StoredCredential>, Self::Error>;
 }
 
+// [spec:trapezia:def:appauth.policy.manager]
 #[doc(hidden)]
 #[async_trait]
 pub trait CredentialManagerAuthority: sealed::Manager + Send + Sync {
@@ -526,10 +572,12 @@ pub trait CredentialManagerAuthority: sealed::Manager + Send + Sync {
     ) -> Result<bool, Self::Error>;
 }
 
+// [spec:trapezia:def:appauth.token]
 pub trait Clock: Send + Sync {
     fn now(&self) -> DateTime<Utc>;
 }
 
+// [spec:trapezia:def:appauth.token]
 #[derive(Debug, Clone, Copy, Default)]
 pub struct SystemClock;
 
@@ -539,6 +587,7 @@ impl Clock for SystemClock {
     }
 }
 
+// [spec:trapezia:def:appauth.token]
 pub struct Authenticator<V, C = SystemClock> {
     verifier: V,
     clock: C,
@@ -559,6 +608,7 @@ impl<V, C> Authenticator<V, C> {
     }
 }
 
+// [spec:trapezia:def:appauth.policy.manager]
 pub struct CredentialManager<M, C = SystemClock> {
     manager: M,
     clock: C,
@@ -579,6 +629,7 @@ impl<M, C> CredentialManager<M, C> {
     }
 }
 
+// [spec:trapezia:def:appauth.token]
 #[derive(Debug, thiserror::Error)]
 pub enum AuthenticationError<E: std::error::Error + 'static> {
     #[error("credential verifier failed")]
@@ -591,6 +642,7 @@ pub enum AuthenticationError<E: std::error::Error + 'static> {
     AccessDenied,
 }
 
+// [spec:trapezia:def:appauth.policy.manager]
 #[derive(Debug, thiserror::Error)]
 pub enum ManagementError<E: std::error::Error + 'static> {
     #[error("credential manager failed")]
@@ -613,6 +665,7 @@ struct InvalidCredential;
 ///
 /// Do not cache this value or use it to authorize a long-lived connection. Reauthenticate when a
 /// new request begins and before `valid_until` for any connection that remains open.
+// [spec:trapezia:def:appauth.token]
 #[derive(Debug)]
 #[must_use = "authenticated identities are request-scoped and should be consumed immediately"]
 pub struct AuthenticatedApp {
@@ -650,6 +703,9 @@ where
     V: CredentialVerifier,
     C: Clock,
 {
+    // [spec:trapezia:req:appauth.token.digest-verify]
+    // [spec:trapezia:req:appauth.token.active-state]
+    // [spec:trapezia:req:appauth.policy.evaluation]
     pub async fn authenticate(
         &self,
         token: &str,
@@ -695,6 +751,8 @@ where
     M: CredentialManagerAuthority,
     C: Clock,
 {
+    // [spec:trapezia:req:appauth.policy.future-expiry]
+    // [spec:trapezia:sem:appauth.policy.lifecycle]
     pub async fn create(
         &self,
         new_app_auth: NewAppAuth,
@@ -744,6 +802,8 @@ where
         })
     }
 
+    // [spec:trapezia:req:appauth.policy.future-expiry]
+    // [spec:trapezia:sem:appauth.policy.lifecycle]
     pub async fn rotate(
         &self,
         app_id: AppAuthId,
@@ -778,6 +838,7 @@ where
         Ok(CreatedCredential { credential, token })
     }
 
+    // [spec:trapezia:sem:appauth.policy.lifecycle]
     pub async fn revoke(&self, id: CredentialId) -> Result<bool, ManagementError<M::Error>> {
         let revoked = self
             .manager
@@ -790,6 +851,7 @@ where
         Ok(revoked)
     }
 
+    // [spec:trapezia:sem:appauth.policy.lifecycle]
     pub async fn disable_application(
         &self,
         id: AppAuthId,
@@ -806,6 +868,7 @@ where
     }
 }
 
+// [spec:trapezia:req:appauth.policy.future-expiry]
 fn validate_expiry<E: std::error::Error + 'static>(
     expiry: Expiry,
     now: DateTime<Utc>,
@@ -961,6 +1024,9 @@ mod tests {
             .unwrap()
     }
 
+    // [spec:trapezia:def:appauth.token/test]
+    // [spec:trapezia:syn:appauth.token.wire-format/test]
+    // [spec:trapezia:req:appauth.token.secret-redaction/test]
     #[tokio::test]
     async fn generated_token_is_versioned_bounded_and_authenticates() {
         let now = Utc::now();
@@ -987,6 +1053,7 @@ mod tests {
         assert!(!format!("{created:?}").contains(created.token.expose_secret()));
     }
 
+    // [spec:trapezia:req:appauth.token.bounded-parse/test]
     #[tokio::test]
     async fn oversized_tokens_are_rejected_before_decoding() {
         let authority = MemoryAuthority::default();
@@ -1003,6 +1070,7 @@ mod tests {
         ));
     }
 
+    // [spec:trapezia:req:appauth.token.digest-verify/test]
     #[tokio::test]
     async fn malformed_missing_and_wrong_tokens_have_one_public_error() {
         let now = Utc::now();
@@ -1028,6 +1096,8 @@ mod tests {
         }
     }
 
+    // [spec:trapezia:req:appauth.token.active-state/test]
+    // [spec:trapezia:sem:appauth.policy.lifecycle/test]
     #[tokio::test]
     async fn expiry_revocation_and_application_disable_are_all_denied() {
         let now = Utc::now();
@@ -1096,6 +1166,8 @@ mod tests {
         ));
     }
 
+    // [spec:trapezia:def:appauth.policy/test]
+    // [spec:trapezia:req:appauth.policy.evaluation/test]
     #[tokio::test]
     async fn typed_policy_denies_wrong_audience_tenant_and_scope() {
         let now = Utc::now();
@@ -1122,6 +1194,8 @@ mod tests {
         }
     }
 
+    // [spec:trapezia:def:appauth.policy.manager/test]
+    // [spec:trapezia:sem:appauth.policy.lifecycle/test]
     #[tokio::test]
     async fn rotation_overlaps_then_old_credential_can_be_revoked() {
         let now = Utc::now();
@@ -1154,6 +1228,7 @@ mod tests {
             .is_ok());
     }
 
+    // [spec:trapezia:req:appauth.policy.future-expiry/test]
     #[tokio::test]
     async fn already_expired_credentials_cannot_be_created_or_rotated() {
         let now = Utc::now();
@@ -1172,6 +1247,8 @@ mod tests {
         ));
     }
 
+    // [spec:trapezia:def:appauth.policy/test]
+    // [spec:trapezia:req:appauth.policy.input-bounds/test]
     #[test]
     fn management_input_sizes_are_bounded() {
         assert!(matches!(

@@ -4,6 +4,7 @@ use validator::ValidateEmail;
 
 use super::{Username, UsernameType};
 
+// [spec:trapezia:syn:username.type.validation]
 #[derive(Debug, thiserror::Error)]
 pub enum TryIntoEmailUsernameError {
     #[error("Username must not be empty string.")]
@@ -16,11 +17,14 @@ pub enum TryIntoEmailUsernameError {
     UsernameTooLong,
 }
 
+// [spec:trapezia:def:username.type]
+// [spec:trapezia:syn:username.type.validation]
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize, sqlx::Type)]
 #[sqlx(transparent)]
 #[serde(try_from = "String")]
 pub struct EmailUsername(String);
 
+// [spec:trapezia:def:username.type]
 impl UsernameType for EmailUsername {
     type TryIntoError = TryIntoEmailUsernameError;
 
@@ -35,6 +39,7 @@ impl From<EmailUsername> for Username<EmailUsername> {
     }
 }
 
+// [spec:trapezia:syn:username.type.validation]
 impl FromStr for EmailUsername {
     type Err = TryIntoEmailUsernameError;
 
@@ -57,6 +62,7 @@ impl FromStr for EmailUsername {
     }
 }
 
+// [spec:trapezia:sem:username.type.case-insensitive]
 impl Deref for EmailUsername {
     type Target = str;
 
@@ -65,12 +71,14 @@ impl Deref for EmailUsername {
     }
 }
 
+// [spec:trapezia:sem:username.type.case-insensitive]
 impl Display for EmailUsername {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         Display::fmt(&self.0, f)
     }
 }
 
+// [spec:trapezia:sem:username.type.case-insensitive]
 impl PartialEq for EmailUsername {
     #[inline]
     fn eq(&self, other: &Self) -> bool {
@@ -80,8 +88,10 @@ impl PartialEq for EmailUsername {
     }
 }
 
+// [spec:trapezia:sem:username.type.case-insensitive]
 impl Eq for EmailUsername {}
 
+// [spec:trapezia:sem:username.type.case-insensitive]
 impl PartialOrd for EmailUsername {
     #[inline]
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
@@ -89,6 +99,7 @@ impl PartialOrd for EmailUsername {
     }
 }
 
+// [spec:trapezia:sem:username.type.case-insensitive]
 impl Ord for EmailUsername {
     #[inline]
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
@@ -98,6 +109,7 @@ impl Ord for EmailUsername {
     }
 }
 
+// [spec:trapezia:sem:username.type.case-insensitive]
 impl Hash for EmailUsername {
     #[inline]
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
@@ -105,6 +117,7 @@ impl Hash for EmailUsername {
     }
 }
 
+// [spec:trapezia:syn:username.type.validation]
 impl TryFrom<String> for EmailUsername {
     type Error = <Self as FromStr>::Err;
 

@@ -10,6 +10,8 @@ use trapezia::{
     user::UserId,
 };
 
+// [spec:trapezia:req:passkey.store.ceremony-single-use/test]
+// [spec:trapezia:req:passkey.store.revocation/test]
 #[tokio::test]
 #[ignore = "run with scripts/test_postgres_docker.sh"]
 async fn postgres_ceremonies_are_bound_and_consumed_once() {

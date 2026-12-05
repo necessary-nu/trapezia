@@ -2,6 +2,7 @@ use std::{convert::TryFrom, fmt::Display, hash::Hash, ops::Deref, str::FromStr};
 
 use super::{Username, UsernameType};
 
+// [spec:trapezia:syn:username.type.validation]
 #[derive(Debug, thiserror::Error)]
 pub enum TryIntoAsciiUsernameError {
     #[error("Username must not be empty string.")]
@@ -18,11 +19,14 @@ pub enum TryIntoAsciiUsernameError {
     UsernameTooLong,
 }
 
+// [spec:trapezia:def:username.type]
+// [spec:trapezia:syn:username.type.validation]
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize, sqlx::Type)]
 #[sqlx(transparent)]
 #[serde(try_from = "String")]
 pub struct AsciiUsername(String);
 
+// [spec:trapezia:def:username.type]
 impl UsernameType for AsciiUsername {
     type TryIntoError = TryIntoAsciiUsernameError;
 
@@ -37,6 +41,7 @@ impl From<AsciiUsername> for Username<AsciiUsername> {
     }
 }
 
+// [spec:trapezia:syn:username.type.validation]
 impl FromStr for AsciiUsername {
     type Err = TryIntoAsciiUsernameError;
 
@@ -65,6 +70,7 @@ impl FromStr for AsciiUsername {
     }
 }
 
+// [spec:trapezia:sem:username.type.case-insensitive]
 impl Deref for AsciiUsername {
     type Target = str;
 
@@ -73,12 +79,14 @@ impl Deref for AsciiUsername {
     }
 }
 
+// [spec:trapezia:sem:username.type.case-insensitive]
 impl Display for AsciiUsername {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         Display::fmt(&self.0, f)
     }
 }
 
+// [spec:trapezia:sem:username.type.case-insensitive]
 impl PartialEq for AsciiUsername {
     #[inline]
     fn eq(&self, other: &Self) -> bool {
@@ -88,8 +96,10 @@ impl PartialEq for AsciiUsername {
     }
 }
 
+// [spec:trapezia:sem:username.type.case-insensitive]
 impl Eq for AsciiUsername {}
 
+// [spec:trapezia:sem:username.type.case-insensitive]
 impl PartialOrd for AsciiUsername {
     #[inline]
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
@@ -97,6 +107,7 @@ impl PartialOrd for AsciiUsername {
     }
 }
 
+// [spec:trapezia:sem:username.type.case-insensitive]
 impl Ord for AsciiUsername {
     #[inline]
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
@@ -106,6 +117,7 @@ impl Ord for AsciiUsername {
     }
 }
 
+// [spec:trapezia:sem:username.type.case-insensitive]
 impl Hash for AsciiUsername {
     #[inline]
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
@@ -113,6 +125,7 @@ impl Hash for AsciiUsername {
     }
 }
 
+// [spec:trapezia:syn:username.type.validation]
 impl TryFrom<String> for AsciiUsername {
     type Error = <Self as FromStr>::Err;
 

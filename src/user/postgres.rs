@@ -13,6 +13,7 @@ pub enum Error {
     Sqlx(#[from] sqlx::Error),
 }
 
+// [spec:trapezia:def:user.identity]
 pub struct Backend<U: UsernameType> {
     pool: PgPool,
     table_name: String,
@@ -20,6 +21,7 @@ pub struct Backend<U: UsernameType> {
 }
 
 impl<U: UsernameType> Backend<U> {
+    // [spec:trapezia:req:user.identity.pg-persistence]
     pub fn new(pool: PgPool, table_name: &str) -> Self {
         Self {
             pool,
@@ -29,6 +31,7 @@ impl<U: UsernameType> Backend<U> {
     }
 }
 
+// [spec:trapezia:req:user.identity.pg-persistence]
 async fn create_user<U: UsernameType>(
     conn: &mut PgConnection,
     table_name: &str,
@@ -58,6 +61,7 @@ async fn create_user<U: UsernameType>(
     decode_user(&row)
 }
 
+// [spec:trapezia:req:user.identity.pg-persistence]
 fn decode_user<U: UsernameType>(row: &sqlx::postgres::PgRow) -> Result<User<U>, Error> {
     let raw_username: String = row.try_get(1)?;
     let username = raw_username
@@ -74,6 +78,7 @@ fn decode_user<U: UsernameType>(row: &sqlx::postgres::PgRow) -> Result<User<U>, 
 impl<'a, U: UsernameType> UserStoreTransactional<'a, U> for Backend<U> {
     type Tx = Transaction<'a, Postgres>;
 
+    // [spec:trapezia:req:user.identity.pg-persistence]
     async fn create_user_transaction(
         &'a self,
         tx: &mut Self::Tx,
@@ -87,6 +92,7 @@ impl<'a, U: UsernameType> UserStoreTransactional<'a, U> for Backend<U> {
 impl<U: UsernameType> UserStore<U> for Backend<U> {
     type Error = Error;
 
+    // [spec:trapezia:req:user.identity.pg-persistence]
     async fn create_user(&self, user: NewUser<U>) -> Result<User<U>, Self::Error> {
         let mut tx = self.pool.begin().await?;
         let user = create_user(&mut tx, &self.table_name, user).await?;
@@ -94,6 +100,7 @@ impl<U: UsernameType> UserStore<U> for Backend<U> {
         Ok(user)
     }
 
+    // [spec:trapezia:req:user.identity.lookup]
     async fn find_user_by_id(&self, id: UserId) -> Result<User<U>, Self::Error> {
         let mut conn = self.pool.acquire().await?;
         let row = sqlx::query(sqlx::AssertSqlSafe(format!(
@@ -106,6 +113,7 @@ impl<U: UsernameType> UserStore<U> for Backend<U> {
         decode_user(&row)
     }
 
+    // [spec:trapezia:req:user.identity.lookup]
     async fn find_user_by_username(&self, username: &str) -> Result<User<U>, Self::Error> {
         let mut conn = self.pool.acquire().await?;
         let row = sqlx::query(sqlx::AssertSqlSafe(format!(
@@ -118,6 +126,7 @@ impl<U: UsernameType> UserStore<U> for Backend<U> {
         decode_user(&row)
     }
 
+    // [spec:trapezia:req:user.identity.lookup]
     async fn list_users(&self) -> Result<Vec<User<U>>, Self::Error> {
         let mut conn = self.pool.acquire().await?;
         let rows = sqlx::query(sqlx::AssertSqlSafe(format!(

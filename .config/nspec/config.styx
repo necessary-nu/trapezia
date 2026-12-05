@@ -1,0 +1,14 @@
+specs (
+    {
+        name trapezia
+        include (docs/spec/**/*.md)
+        impls (
+            {
+                name main
+                languages (@rust)
+                include (src/**/*.rs tests/**/*.rs)
+                exclude (target/** examples/**)
+            }
+        )
+    }
+)

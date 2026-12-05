@@ -8,6 +8,7 @@ use super::{
 };
 use crate::postgres::quote_identifier;
 
+// [spec:trapezia:def:appauth.postgres]
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("database operation failed")]
@@ -23,6 +24,7 @@ pub enum Error {
     InvalidAuthorization(#[from] super::ValidationError),
 }
 
+// [spec:trapezia:def:appauth.postgres]
 #[derive(Clone)]
 struct Tables {
     applications: String,
@@ -39,6 +41,7 @@ impl Tables {
 }
 
 /// Read-only application-credential access for request-serving processes.
+// [spec:trapezia:def:appauth.postgres]
 #[derive(Clone)]
 pub struct Verifier {
     pool: PgPool,
@@ -64,6 +67,7 @@ impl sealed::Verifier for Verifier {}
 impl CredentialVerifier for Verifier {
     type Error = Error;
 
+    // [spec:trapezia:req:appauth.postgres.verifier-lookup]
     async fn find(&self, id: CredentialId) -> Result<Option<StoredCredential>, Self::Error> {
         let row = sqlx::query(sqlx::AssertSqlSafe(format!(
             r#"
@@ -99,6 +103,7 @@ impl CredentialVerifier for Verifier {
 }
 
 /// Write-only credential lifecycle access for administrative processes.
+// [spec:trapezia:def:appauth.postgres]
 #[derive(Clone)]
 pub struct Manager {
     pool: PgPool,
@@ -124,6 +129,7 @@ impl sealed::Manager for Manager {}
 impl CredentialManagerAuthority for Manager {
     type Error = Error;
 
+    // [spec:trapezia:req:appauth.postgres.manager-writes]
     async fn insert_application(
         &self,
         application: StoredApplication,
@@ -170,6 +176,7 @@ impl CredentialManagerAuthority for Manager {
         Ok(())
     }
 
+    // [spec:trapezia:req:appauth.postgres.manager-writes]
     async fn insert_credential(
         &self,
         credential: StoredCredentialInput,
@@ -197,6 +204,7 @@ impl CredentialManagerAuthority for Manager {
         Ok(result.rows_affected() == 1)
     }
 
+    // [spec:trapezia:req:appauth.postgres.manager-writes]
     async fn revoke_credential(
         &self,
         id: CredentialId,
@@ -218,6 +226,7 @@ impl CredentialManagerAuthority for Manager {
         Ok(result.rows_affected() == 1)
     }
 
+    // [spec:trapezia:req:appauth.postgres.manager-writes]
     async fn disable_application(
         &self,
         id: AppAuthId,
@@ -240,6 +249,7 @@ impl CredentialManagerAuthority for Manager {
     }
 }
 
+// [spec:trapezia:req:appauth.postgres.manager-writes]
 async fn insert_credential(
     transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     credentials_table: &str,
@@ -265,6 +275,7 @@ async fn insert_credential(
     Ok(())
 }
 
+// [spec:trapezia:req:appauth.postgres.verifier-lookup]
 fn stored_credential_from_row(row: &sqlx::postgres::PgRow) -> Result<StoredCredential, Error> {
     let digest_algorithm: String = row.try_get("digest_algorithm")?;
     if digest_algorithm != "sha256-v1" {

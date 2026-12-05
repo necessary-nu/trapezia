@@ -3,13 +3,16 @@ use argon2::{
 };
 use secrecy::{ExposeSecret, Secret};
 
+// [spec:trapezia:req:password.strategy.input-bounds]
 const MAX_PASSWORD_BYTES: usize = 1_024;
 
+// [spec:trapezia:def:password.strategy]
 pub trait Strategy: Send + Sync {
     fn generate_password_hash(&self, input: &str) -> Result<Secret<String>, Error>;
     fn verify_password(&self, hash: &str, input: &str) -> Result<bool, Error>;
 }
 
+// [spec:trapezia:def:password.strategy]
 pub struct Argon2idStrategy {
     /// Goes with a salt. A shared salt that is mixed into all password hashing to ensure that if
     /// the database is leaked, without this extra piece, brute forcing is going to be
@@ -38,6 +41,7 @@ impl Clone for Argon2idStrategy {
     }
 }
 
+// [spec:trapezia:req:password.strategy.parameters]
 impl std::fmt::Debug for Argon2idStrategy {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Argon2idStrategy")
@@ -49,6 +53,7 @@ impl std::fmt::Debug for Argon2idStrategy {
     }
 }
 
+// [spec:trapezia:def:password.strategy]
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("Provided pepper is too weak. Minimum size: 32 bytes")]
@@ -77,6 +82,7 @@ pub enum Error {
 }
 
 impl Argon2idStrategy {
+    // [spec:trapezia:req:password.strategy.parameters]
     pub fn new(
         pepper: Vec<u8>,
         memory_mib: u32,
@@ -109,6 +115,8 @@ impl Argon2idStrategy {
 }
 
 impl Argon2idStrategy {
+    // [spec:trapezia:req:password.strategy.parameters]
+    // [spec:trapezia:req:password.strategy.hashing]
     fn argon2_instance(&self) -> Result<Argon2<'_>, Error> {
         let memory_kib = self
             .memory_mib
@@ -133,6 +141,7 @@ impl Argon2idStrategy {
 }
 
 pub mod argon2id {
+    // [spec:trapezia:def:password.strategy]
     #[derive(Debug, thiserror::Error)]
     pub enum Error {
         #[error("Error handling argon2id hashing.")]
@@ -141,6 +150,8 @@ pub mod argon2id {
 }
 
 impl Strategy for Argon2idStrategy {
+    // [spec:trapezia:req:password.strategy.input-bounds]
+    // [spec:trapezia:req:password.strategy.hashing]
     fn generate_password_hash(&self, input: &str) -> Result<Secret<String>, Error> {
         if input.len() > MAX_PASSWORD_BYTES {
             return Err(Error::PasswordTooLong);
@@ -160,6 +171,8 @@ impl Strategy for Argon2idStrategy {
         Ok(Secret::new(result))
     }
 
+    // [spec:trapezia:req:password.strategy.input-bounds]
+    // [spec:trapezia:req:password.strategy.hashing]
     fn verify_password(&self, hash: &str, input: &str) -> Result<bool, Error> {
         if input.len() > MAX_PASSWORD_BYTES {
             return Err(Error::PasswordTooLong);
@@ -183,6 +196,7 @@ mod tests {
 
     use super::{Argon2idStrategy, Strategy};
 
+    // [spec:trapezia:req:password.strategy.hashing/test]
     #[test]
     fn generate_password() {
         let strat =
@@ -197,6 +211,7 @@ mod tests {
             .unwrap());
     }
 
+    // [spec:trapezia:req:password.strategy.parameters/test]
     #[test]
     fn debug_does_not_expose_pepper() {
         let pepper = "hello pepper is my friend and yours";
@@ -205,6 +220,7 @@ mod tests {
         assert!(!format!("{strat:?}").contains(pepper));
     }
 
+    // [spec:trapezia:req:password.strategy.input-bounds/test]
     #[test]
     fn password_minimum_counts_characters_not_utf8_bytes() {
         let strat =
@@ -213,6 +229,7 @@ mod tests {
         assert!(strat.generate_password_hash("åååå").is_err());
     }
 
+    // [spec:trapezia:req:password.strategy.input-bounds/test]
     #[test]
     fn password_input_is_bounded_before_hashing() {
         let strat =

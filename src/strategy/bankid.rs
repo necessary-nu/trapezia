@@ -17,16 +17,19 @@ use serde::{Deserialize, Serialize};
 #[cfg(feature = "redis")]
 use crate::PREFIX;
 
+// [spec:trapezia:def:bankid.strategy]
 #[nova::newtype(serde)]
 pub type Pn = String;
 
 use crate::session::SessionBackend;
 
+// [spec:trapezia:def:bankid.strategy]
 pub struct BankIdStrategy<S: BankIdSession> {
     client: BankID,
     session_backend: S,
 }
 
+// [spec:trapezia:def:bankid.strategy]
 #[async_trait]
 pub trait BankIdSession: SessionBackend {
     async fn store_auth_payload(&self, payload: &BankIdAuthPayload) -> Result<(), Self::Error>;
@@ -34,6 +37,7 @@ pub trait BankIdSession: SessionBackend {
     async fn delete_auth_payload(&self, order_ref: &str) -> Result<(), Self::Error>;
 }
 
+// [spec:trapezia:def:bankid.strategy]
 #[derive(Clone, Serialize, Deserialize)]
 pub struct BankIdAuthPayload {
     pub auto_start_token: String,
@@ -43,6 +47,7 @@ pub struct BankIdAuthPayload {
     pub start_time: DateTime<Utc>,
 }
 
+// [spec:trapezia:req:bankid.strategy.lifecycle]
 impl std::fmt::Debug for BankIdAuthPayload {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("BankIdAuthPayload")
@@ -55,11 +60,13 @@ impl std::fmt::Debug for BankIdAuthPayload {
     }
 }
 
+// [spec:trapezia:def:bankid.strategy]
 pub struct AuthError {
     pub error_code: String,
     pub details: String,
 }
 
+// [spec:trapezia:req:bankid.strategy.lifecycle]
 impl TryFrom<AuthenticateResponse> for BankIdAuthPayload {
     type Error = AuthError;
 
@@ -88,6 +95,7 @@ impl TryFrom<AuthenticateResponse> for BankIdAuthPayload {
     }
 }
 
+// [spec:trapezia:req:bankid.strategy.lifecycle]
 impl TryFrom<SignResponse> for BankIdAuthPayload {
     type Error = AuthError;
 
@@ -116,6 +124,7 @@ impl TryFrom<SignResponse> for BankIdAuthPayload {
     }
 }
 
+// [spec:trapezia:req:bankid.strategy.lifecycle]
 #[async_trait]
 #[cfg(feature = "redis")]
 impl<U> BankIdSession for crate::session::redis::Backend<U>
@@ -161,6 +170,7 @@ where
     }
 }
 
+// [spec:trapezia:syn:bankid.strategy.qr-code]
 fn generate_bankid_hmac(payload: &BankIdAuthPayload) -> Result<String, Error> {
     use hmac::{Hmac, Mac};
     use sha2::Sha256;
@@ -190,6 +200,7 @@ fn generate_bankid_hmac(payload: &BankIdAuthPayload) -> Result<String, Error> {
     Ok(format!("bankid.{qr_start_token}.{qr_time}.{hmac:064x}"))
 }
 
+// [spec:trapezia:def:bankid.strategy]
 #[derive(thiserror::Error)]
 pub enum Error {
     #[error("An invalid person number was provider")]
@@ -229,6 +240,7 @@ pub enum Error {
     DeletePayloadFailed,
 }
 
+// [spec:trapezia:req:bankid.strategy.lifecycle]
 impl std::fmt::Debug for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         std::fmt::Display::fmt(self, f)
@@ -244,12 +256,14 @@ impl From<bankid::client::Error> for Error {
     }
 }
 
+// [spec:trapezia:def:bankid.strategy]
 #[derive(Clone, Serialize)]
 pub struct StartAuthResponse {
     pub order_ref: String,
     pub auto_start_token: String,
 }
 
+// [spec:trapezia:req:bankid.strategy.lifecycle]
 impl std::fmt::Debug for StartAuthResponse {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("StartAuthResponse")
@@ -259,6 +273,7 @@ impl std::fmt::Debug for StartAuthResponse {
     }
 }
 
+// [spec:trapezia:def:bankid.strategy]
 #[derive(serde::Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum PollCollectResponse {
@@ -268,6 +283,7 @@ pub enum PollCollectResponse {
     Error { code: String, details: String },
 }
 
+// [spec:trapezia:req:bankid.strategy.lifecycle]
 impl std::fmt::Debug for PollCollectResponse {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -296,6 +312,7 @@ impl<S> BankIdStrategy<S>
 where
     S: BankIdSession,
 {
+    // [spec:trapezia:def:bankid.strategy]
     pub fn new(session_backend: S, pem_data: &[u8]) -> Result<Self, bankid::client::InitError> {
         let identity = bankid::config::Identity::from_pem(pem_data)?;
         let config = Config::prod(identity);
@@ -306,6 +323,7 @@ where
         })
     }
 
+    // [spec:trapezia:req:bankid.strategy.lifecycle]
     pub async fn start_signing(
         &self,
         user_visible_data: &str,
@@ -339,6 +357,7 @@ where
         })
     }
 
+    // [spec:trapezia:req:bankid.strategy.lifecycle]
     pub async fn start_authentication(
         &self,
         ip_addr: std::net::IpAddr,
@@ -362,6 +381,7 @@ where
         })
     }
 
+    // [spec:trapezia:syn:bankid.strategy.qr-code]
     pub async fn qr_code(&self, order_ref: &str) -> Result<String, Error> {
         let payload = self
             .session_backend
@@ -371,6 +391,7 @@ where
         generate_bankid_hmac(&payload)
     }
 
+    // [spec:trapezia:req:bankid.strategy.lifecycle]
     pub async fn poll_authentication(&self, order_ref: &str) -> Result<PollCollectResponse, Error> {
         self.session_backend
             .auth_payload(order_ref)

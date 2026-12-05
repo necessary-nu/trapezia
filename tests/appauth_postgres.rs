@@ -28,6 +28,11 @@ fn policy() -> AccessPolicy {
         .unwrap()
 }
 
+// [spec:trapezia:def:appauth.postgres/test]
+// [spec:trapezia:req:appauth.postgres.verifier-lookup/test]
+// [spec:trapezia:req:appauth.postgres.manager-writes/test]
+// [spec:trapezia:req:appauth.token.active-state/test]
+// [spec:trapezia:sem:appauth.policy.lifecycle/test]
 #[tokio::test]
 #[ignore = "run with scripts/test_postgres_docker.sh"]
 async fn postgres_authority_contract() {
