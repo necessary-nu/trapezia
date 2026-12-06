@@ -83,6 +83,9 @@ license-files = [
 multiple-versions = "warn"
 wildcards = "warn"
 allow-wildcard-paths = true
+deny = [
+    { crate = "ring", reason = "use aws-lc-rs instead of ring; rustls deprecated its ring provider for lacking post-quantum support" },
+]
 
 [sources]
 unknown-registry = "deny"

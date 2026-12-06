@@ -460,6 +460,29 @@ children (
                     }
                 )
             }
+
+            {
+                id pgorm.pin-f1f72311
+                title "Pin pgorm and pgorm-driver-rustls to f1f72311 (pgorm-protocol, ban ring)"
+                kind @build
+                deps (pgorm.pin-merged-main)
+                sealed true
+                log (
+                    {
+                        at 2026-12-06T21:45:39.488388Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-06T22:05:54.084685Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
+            }
         )
     }
 

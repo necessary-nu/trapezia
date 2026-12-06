@@ -44,7 +44,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "41ac571010bd60765c56085a4f1d412012a9be2663b1a2f2b19b49318653fd0d"
 dependencies = [
  "aes",
- "const-oid 0.10.3",
+ "const-oid",
 ]
 
 [[package]]
@@ -563,12 +563,6 @@ dependencies = [
 
 [[package]]
 name = "const-oid"
-version = "0.9.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c2459377285ad874054d797f3ccebf984978aa39129f6eafde5cdc8315b612f8"
-
-[[package]]
-name = "const-oid"
 version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
@@ -660,10 +654,10 @@ dependencies = [
  "base64 0.23.1",
  "cbc",
  "cipher",
- "const-oid 0.10.3",
+ "const-oid",
  "crypto-common 0.2.2",
  "cts",
- "der 0.8.3",
+ "der",
  "digest 0.11.3",
  "ecdsa",
  "elliptic-curve",
@@ -685,12 +679,12 @@ dependencies = [
  "sha1",
  "sha2 0.11.3",
  "signature",
- "spki 0.8.1",
+ "spki",
  "subtle",
  "tracing",
  "uuid",
  "wasm-bindgen",
- "x509-cert 0.3.1",
+ "x509-cert",
  "zeroize",
 ]
 
@@ -916,24 +910,12 @@ dependencies = [
 
 [[package]]
 name = "der"
-version = "0.7.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7c1832837b905bbfb5101e07cc24c8deddf52f93225eee6ead5f4d63d53ddcb"
-dependencies = [
- "const-oid 0.9.6",
- "der_derive 0.7.3",
- "flagset",
- "zeroize",
-]
-
-[[package]]
-name = "der"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6a996a108feb8b427a6e12fcf6af4aa83409b79d72c15337d7741368131ee004"
 dependencies = [
- "const-oid 0.10.3",
- "der_derive 0.8.0",
+ "const-oid",
+ "der_derive",
  "flagset",
  "pem-rfc7468",
  "zeroize",
@@ -951,17 +933,6 @@ dependencies = [
  "num-bigint",
  "num-traits",
  "rusticata-macros",
-]
-
-[[package]]
-name = "der_derive"
-version = "0.7.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8034092389675178f570469e6c3b0465d3d30b4505c294a6550db47f3c17ad18"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
 ]
 
 [[package]]
@@ -1033,7 +1004,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f1dd6dbb5841937940781866fa1281a1ff7bd3bf827091440879f9994983d5c2"
 dependencies = [
  "block-buffer 0.12.1",
- "const-oid 0.10.3",
+ "const-oid",
  "crypto-common 0.2.2",
  "ctutils",
  "zeroize",
@@ -1068,12 +1039,12 @@ version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c0681a4fc24c767085329728d8dfba959af91228aa4610cca4f8ce317ba46ae0"
 dependencies = [
- "der 0.8.3",
+ "der",
  "digest 0.11.3",
  "elliptic-curve",
  "rfc6979",
  "signature",
- "spki 0.8.1",
+ "spki",
  "zeroize",
 ]
 
@@ -1138,6 +1109,12 @@ name = "fallible-iterator"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4443176a9f2c162692bd3d352d745ef9413eec5782a80d8fd6f8a1ac692a07f7"
+
+[[package]]
+name = "fallible-iterator"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2acce4a10f12dc2fb14a218589d4f1f62ef011b2d0cc4b3cb1bba8e94da14649"
 
 [[package]]
 name = "fastrand"
@@ -1951,6 +1928,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "lock_api"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af"
+dependencies = [
+ "scopeguard",
+]
+
+[[package]]
 name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2226,8 +2212,18 @@ version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "93857453250e3077bd71ff98b6a65ea6621a19bb0f559a85248955ac12c45a1a"
 dependencies = [
- "lock_api",
- "parking_lot_core",
+ "lock_api 0.4.14",
+ "parking_lot_core 0.9.12",
+]
+
+[[package]]
+name = "parking_lot"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226"
+dependencies = [
+ "lock_api 0.5.0",
+ "parking_lot_core 0.10.0",
 ]
 
 [[package]]
@@ -2238,7 +2234,19 @@ checksum = "2621685985a2ebf1c516881c026032ac7deafcda1a2c9b7850dc81e3dfcb64c1"
 dependencies = [
  "cfg-if",
  "libc",
- "redox_syscall",
+ "redox_syscall 0.5.18",
+ "smallvec",
+ "windows-link 0.2.1",
+]
+
+[[package]]
+name = "parking_lot_core"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826"
+dependencies = [
+ "libc",
+ "redox_syscall 0.9.5",
  "smallvec",
  "windows-link 0.2.1",
 ]
@@ -2322,7 +2330,7 @@ dependencies = [
 [[package]]
 name = "pgorm"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
+source = "git+https://github.com/necessary-nu/pgorm?rev=f1f723115427604d59349be5f67d42f251e67569#f1f723115427604d59349be5f67d42f251e67569"
 dependencies = [
  "async-stream",
  "async-trait",
@@ -2335,11 +2343,11 @@ dependencies = [
  "pgorm-driver",
  "pgorm-macros",
  "pgorm-pool",
+ "pgorm-protocol",
  "pgorm-query",
  "pgorm-sql-check",
  "pgorm-sql-macro",
  "pgsql-syntax",
- "postgres-protocol",
  "prqlc",
  "rust_decimal",
  "serde",
@@ -2355,7 +2363,7 @@ dependencies = [
 [[package]]
 name = "pgorm-case-style"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
+source = "git+https://github.com/necessary-nu/pgorm?rev=f1f723115427604d59349be5f67d42f251e67569#f1f723115427604d59349be5f67d42f251e67569"
 dependencies = [
  "heck",
 ]
@@ -2363,20 +2371,19 @@ dependencies = [
 [[package]]
 name = "pgorm-driver"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
+source = "git+https://github.com/necessary-nu/pgorm?rev=f1f723115427604d59349be5f67d42f251e67569#f1f723115427604d59349be5f67d42f251e67569"
 dependencies = [
  "async-trait",
  "byteorder",
  "bytes",
- "fallible-iterator",
+ "fallible-iterator 0.3.0",
  "futures-channel",
  "futures-util",
  "log",
- "parking_lot",
+ "parking_lot 0.13.0",
  "percent-encoding",
- "phf",
+ "pgorm-protocol",
  "pin-project-lite",
- "postgres-protocol",
  "postgres-types",
  "rand 0.10.4",
  "socket2",
@@ -2388,7 +2395,7 @@ dependencies = [
 [[package]]
 name = "pgorm-driver-rustls"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
+source = "git+https://github.com/necessary-nu/pgorm?rev=f1f723115427604d59349be5f67d42f251e67569#f1f723115427604d59349be5f67d42f251e67569"
 dependencies = [
  "pgorm-driver",
  "rustls",
@@ -2396,13 +2403,13 @@ dependencies = [
  "tokio",
  "tokio-rustls",
  "webpki-roots",
- "x509-cert 0.2.5",
+ "x509-cert",
 ]
 
 [[package]]
 name = "pgorm-macros"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
+source = "git+https://github.com/necessary-nu/pgorm?rev=f1f723115427604d59349be5f67d42f251e67569#f1f723115427604d59349be5f67d42f251e67569"
 dependencies = [
  "heck",
  "pgorm-case-style",
@@ -2416,7 +2423,7 @@ dependencies = [
 [[package]]
 name = "pgorm-pool"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
+source = "git+https://github.com/necessary-nu/pgorm?rev=f1f723115427604d59349be5f67d42f251e67569#f1f723115427604d59349be5f67d42f251e67569"
 dependencies = [
  "async-trait",
  "bytes",
@@ -2429,9 +2436,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "pgorm-protocol"
+version = "0.2.0"
+source = "git+https://github.com/necessary-nu/pgorm?rev=f1f723115427604d59349be5f67d42f251e67569#f1f723115427604d59349be5f67d42f251e67569"
+dependencies = [
+ "base64 0.23.1",
+ "byteorder",
+ "bytes",
+ "fallible-iterator 0.3.0",
+ "hmac 0.13.0",
+ "md-5",
+ "memchr",
+ "rand 0.10.4",
+ "sha2 0.11.3",
+ "stringprep",
+]
+
+[[package]]
 name = "pgorm-query"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
+source = "git+https://github.com/necessary-nu/pgorm?rev=f1f723115427604d59349be5f67d42f251e67569#f1f723115427604d59349be5f67d42f251e67569"
 dependencies = [
  "inherent",
  "ipnetwork",
@@ -2449,7 +2473,7 @@ dependencies = [
 [[package]]
 name = "pgorm-query-derive"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
+source = "git+https://github.com/necessary-nu/pgorm?rev=f1f723115427604d59349be5f67d42f251e67569#f1f723115427604d59349be5f67d42f251e67569"
 dependencies = [
  "pgorm-query-derive-internals",
  "quote",
@@ -2459,7 +2483,7 @@ dependencies = [
 [[package]]
 name = "pgorm-query-derive-internals"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
+source = "git+https://github.com/necessary-nu/pgorm?rev=f1f723115427604d59349be5f67d42f251e67569#f1f723115427604d59349be5f67d42f251e67569"
 dependencies = [
  "heck",
  "proc-macro2",
@@ -2471,7 +2495,7 @@ dependencies = [
 [[package]]
 name = "pgorm-sql-check"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
+source = "git+https://github.com/necessary-nu/pgorm?rev=f1f723115427604d59349be5f67d42f251e67569#f1f723115427604d59349be5f67d42f251e67569"
 dependencies = [
  "pgsql-syntax",
  "prqlc",
@@ -2480,7 +2504,7 @@ dependencies = [
 [[package]]
 name = "pgorm-sql-macro"
 version = "0.2.0"
-source = "git+https://github.com/necessary-nu/pgorm?rev=acaeaf80376a18f5a0b6271a17802caaa6259267#acaeaf80376a18f5a0b6271a17802caaa6259267"
+source = "git+https://github.com/necessary-nu/pgorm?rev=f1f723115427604d59349be5f67d42f251e67569#f1f723115427604d59349be5f67d42f251e67569"
 dependencies = [
  "pgorm-sql-check",
  "proc-macro2",
@@ -2612,25 +2636,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "phf"
-version = "0.13.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c1562dc717473dbaa4c1f85a36410e03c047b2e7df7f45ee938fbef64ae7fadf"
-dependencies = [
- "phf_shared",
- "serde",
-]
-
-[[package]]
-name = "phf_shared"
-version = "0.13.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e57fef6bc5981e38c2ce2d63bfa546861309f875b8a75f092d1d54ae2d64f266"
-dependencies = [
- "siphasher",
-]
-
-[[package]]
 name = "pin-project-lite"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2642,8 +2647,8 @@ version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6250dd7321adbe93d12b750aee0ced159fd13e77f625edcdf1cb6f83cd99f650"
 dependencies = [
- "der 0.8.3",
- "spki 0.8.1",
+ "der",
+ "spki",
 ]
 
 [[package]]
@@ -2655,12 +2660,12 @@ dependencies = [
  "aes",
  "aes-gcm",
  "cbc",
- "der 0.8.3",
+ "der",
  "pbkdf2",
  "rand_core 0.10.1",
  "scrypt",
  "sha2 0.11.3",
- "spki 0.8.1",
+ "spki",
 ]
 
 [[package]]
@@ -2669,10 +2674,10 @@ version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "451913da69c775a56034ea8d9003d27ee8948e12443eae7c038ba100a4f21cb7"
 dependencies = [
- "der 0.8.3",
+ "der",
  "pkcs5",
  "rand_core 0.10.1",
- "spki 0.8.1",
+ "spki",
 ]
 
 [[package]]
@@ -2716,7 +2721,7 @@ dependencies = [
  "base64 0.23.1",
  "byteorder",
  "bytes",
- "fallible-iterator",
+ "fallible-iterator 0.2.0",
  "hmac 0.13.0",
  "md-5",
  "memchr",
@@ -2733,7 +2738,7 @@ checksum = "3902ad2ac8331c9df9985aeeb2f8b194fbbdae9d9ad5f00c33e9cf6aa1536a08"
 dependencies = [
  "array-init",
  "bytes",
- "fallible-iterator",
+ "fallible-iterator 0.2.0",
  "jiff 1.1.0",
  "postgres-protocol",
  "serde_core",
@@ -3105,6 +3110,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "redox_syscall"
+version = "0.9.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "580c875845b41ecb1564ad1ae4703044cef774145e3d7a94dc2b3fa7c97868fd"
+dependencies = [
+ "bitflags 2.13.2",
+]
+
+[[package]]
 name = "ref-cast"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3219,7 +3233,7 @@ version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "23e77fd77e0dea28b3011fd62d15445b7de7959333b0276d930e03be0f755699"
 dependencies = [
- "const-oid 0.10.3",
+ "const-oid",
  "crypto-bigint",
  "crypto-common 0.2.2",
  "crypto-primes",
@@ -3230,7 +3244,7 @@ dependencies = [
  "rand_core 0.10.1",
  "sha2 0.11.3",
  "signature",
- "spki 0.8.1",
+ "spki",
  "zeroize",
 ]
 
@@ -3394,7 +3408,7 @@ checksum = "d56d437c2f19203ce5f7122e507831de96f3d2d4d3be5af44a0b0a09d8a80e4d"
 dependencies = [
  "base16ct",
  "ctutils",
- "der 0.8.3",
+ "der",
  "hybrid-array",
  "subtle",
  "zeroize",
@@ -3615,12 +3629,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "siphasher"
-version = "1.0.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256"
-
-[[package]]
 name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3644,22 +3652,12 @@ dependencies = [
 
 [[package]]
 name = "spki"
-version = "0.7.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d91ed6c858b01f942cd56b37a94b3e0a1798290327d1236e4d9cf4eaca44d29d"
-dependencies = [
- "base64ct",
- "der 0.7.10",
-]
-
-[[package]]
-name = "spki"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7ef958a98b9d5da290cfc78946e9f3e61e1e62a18db0d92cac0b83cc161491a9"
 dependencies = [
  "base64ct",
- "der 0.8.3",
+ "der",
  "digest 0.11.3",
  "sha2 0.11.3",
 ]
@@ -3935,7 +3933,7 @@ dependencies = [
  "bytes",
  "libc",
  "mio",
- "parking_lot",
+ "parking_lot 0.12.5",
  "pin-project-lite",
  "signal-hook-registry",
  "socket2",
@@ -4746,27 +4744,15 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "x509-cert"
-version = "0.2.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1301e935010a701ae5f8655edc0ad17c44bad3ac5ce8c39185f75453b720ae94"
-dependencies = [
- "const-oid 0.9.6",
- "der 0.7.10",
- "spki 0.7.3",
- "tls_codec",
-]
-
-[[package]]
-name = "x509-cert"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e9f58ad685a2945c7c063f5d69b5c27105d75bb85c740380d8fc64e79a098417"
 dependencies = [
- "const-oid 0.10.3",
- "der 0.8.3",
+ "const-oid",
+ "der",
  "sha1",
  "signature",
- "spki 0.8.1",
+ "spki",
  "tls_codec",
 ]
 
