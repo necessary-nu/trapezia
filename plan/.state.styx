@@ -406,6 +406,19 @@ impl_evidence (
         {id session.memory, version 0}
         {id session.memory.lifecycle, version 0}
     )}
+    {id session.postgres, covered_rules (
+        session.postgres
+        session.postgres.digest-storage
+        session.postgres.lifecycle
+    ), covered_claims (
+        {impl_name main, rule session.postgres}
+        {impl_name main, rule session.postgres.digest-storage}
+        {impl_name main, rule session.postgres.lifecycle}
+    ), rule_versions_seen (
+        {id session.postgres, version 0}
+        {id session.postgres.digest-storage, version 0}
+        {id session.postgres.lifecycle, version 0}
+    )}
     {id session.redis, covered_rules (
         session.redis
         session.redis.persistence

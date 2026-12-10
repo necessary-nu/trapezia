@@ -13,6 +13,18 @@ one `pgorm` transaction when creating an identity and its initial password toget
 Apply `resources/postgres_users_v4_migration.sql` before upgrading an existing 0.3 database. It
 copies every existing password hash into `user_passwords` before removing `users.password_hash`.
 
+## Sessions
+
+`SessionBackend` has in-memory, Redis, and PostgreSQL implementations. `PgSessions` stores each
+session under the SHA-256 digest of its id, so the table, its replicas, and its backups contain
+nothing a client could present. Every read checks expiry; call `clear_stale_sessions` periodically
+to reclaim space. Session data is capped at 16 KiB of JSON.
+
+Apply `resources/postgres_session_roles.sql` and grant `trapezia_session_runtime` to the deployment
+login. It can create, read, and delete sessions, and update only their expiry. Version 0.5 replaces
+the unused 0.4 `sessions` table: apply `resources/postgres_sessions_v5_migration.sql`, which refuses
+to run while the old table holds rows.
+
 ## Passkeys
 
 Enable the `passkey` feature for phishing-resistant WebAuthn authentication backed by the safe
@@ -136,7 +148,7 @@ disabled reduces the compiled dependency surface.
 `deny.toml` defines the accepted licenses and the single pinned Git dependency. CI tests maximal
 and minimal feature sets, runs strict Clippy, exercises the live PostgreSQL contract and database
 permissions, and enforces the complete cargo-deny policy. The identity/credential split and passkey
-schema are versioned as 0.4.
+schema are versioned as 0.4; the digest-keyed sessions table as 0.5.
 
 `webauthn-rs` 0.6.2 transitively contains the RustCrypto `rsa` implementation covered by
 RUSTSEC-2023-0071. Trapezia's relying-party path uses that crate for RSA public-key signature

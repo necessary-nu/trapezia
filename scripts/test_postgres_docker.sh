@@ -65,6 +65,7 @@ postgres_psql < resources/postgres_setup.sql
 postgres_psql < resources/postgres_appauth_roles.sql
 postgres_psql < resources/postgres_passkey_roles.sql
 postgres_psql < resources/postgres_github_roles.sql
+postgres_psql < resources/postgres_session_roles.sql
 postgres_psql <<'SQL'
 CREATE ROLE contract_verifier LOGIN PASSWORD 'contract' IN ROLE trapezia_appauth_verifier;
 CREATE ROLE contract_manager LOGIN PASSWORD 'contract' IN ROLE trapezia_appauth_manager;
@@ -85,6 +86,9 @@ test "$(postgres_query "SELECT has_column_privilege('trapezia_passkey_runtime', 
 test "$(postgres_query "SELECT has_table_privilege('trapezia_passkey_runtime', 'passkeys', 'DELETE')")" = f
 test "$(postgres_query "SELECT has_table_privilege('trapezia_github_runtime', 'github_login_flows', 'DELETE')")" = t
 test "$(postgres_query "SELECT has_table_privilege('trapezia_github_runtime', 'github_login_flows', 'UPDATE')")" = f
+test "$(postgres_query "SELECT has_column_privilege('trapezia_session_runtime', 'sessions', 'expires_at', 'UPDATE')")" = t
+test "$(postgres_query "SELECT has_column_privilege('trapezia_session_runtime', 'sessions', 'data', 'UPDATE')")" = f
+test "$(postgres_query "SELECT has_column_privilege('trapezia_session_runtime', 'sessions', 'id_digest', 'UPDATE')")" = f
 test "$(docker exec --env PGPASSWORD=contract "$container_name" \
   psql -X -Aqt --username contract_verifier --dbname postgres -c 'SHOW statement_timeout')" = 2s
 test "$(docker exec --env PGPASSWORD=contract "$container_name" \
@@ -99,6 +103,10 @@ TEST_MANAGER_DATABASE_URL="postgresql://contract_manager:contract@127.0.0.1:${da
 echo "Running PostgreSQL passkey contracts"
 TEST_DATABASE_URL="$database_url" \
   cargo test --locked --features passkey --test passkey_postgres -- --ignored
+
+echo "Running PostgreSQL session contracts"
+TEST_DATABASE_URL="$database_url" \
+  cargo test --locked --test session_postgres -- --ignored
 
 echo "Running PostgreSQL GitHub login contracts"
 TEST_DATABASE_URL="$database_url" \
@@ -124,5 +132,8 @@ bash scripts/test_users_v4_migration.sh
 
 echo "Running fail-closed application-auth migration contract"
 bash scripts/test_appauth_migration.sh
+
+echo "Running fail-closed session migration contract"
+bash scripts/test_sessions_v5_migration.sh
 
 echo "All Docker-backed PostgreSQL tests passed"

@@ -61,11 +61,15 @@ CREATE TABLE github_login_flows (
 CREATE INDEX idx_github_login_flows__expires_at ON github_login_flows (expires_at);
 
 CREATE TABLE sessions (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES users(id),
-    data JSONB NOT NULL DEFAULT '{}',
-    expires_at TIMESTAMPTZ NOT NULL
+    id_digest BYTEA PRIMARY KEY CHECK (octet_length(id_digest) = 32),
+    data JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    CHECK (expires_at > created_at),
+    CHECK (octet_length(data::text) <= 65536)
 );
+
+CREATE INDEX idx_sessions__expires_at ON sessions (expires_at);
 
 CREATE TABLE appauth (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

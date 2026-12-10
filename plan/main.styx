@@ -92,6 +92,14 @@ children (
                     main ([spec:trapezia:def:session.postgres] [spec:trapezia:req:session.postgres.digest-storage] [spec:trapezia:req:session.postgres.lifecycle])
                 }
                 deps (login-spec session.core foundation.postgres)
+                log (
+                    {
+                        at 2026-12-10T08:10:47.283209Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+                )
             }
         )
     }

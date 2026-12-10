@@ -5,8 +5,12 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 pub mod memory;
+pub mod postgres;
 #[cfg(feature = "redis")]
 pub mod redis;
+
+// [spec:trapezia:def:session.postgres]
+pub type PgSessions<D> = postgres::Backend<D>;
 
 // [spec:trapezia:def:session.backend+1]
 #[nova::newtype(serde, copy)]
