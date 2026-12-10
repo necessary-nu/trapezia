@@ -15,7 +15,7 @@ use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use chrono::{DateTime, Duration, Utc};
 use pgorm::{Connection, DatabasePool, Row, Transact};
 use rand::{rand_core::UnwrapErr, rngs::SysRng, Rng};
-use secrecy::{ExposeSecret, Secret};
+use secrecy::{ExposeSecret, SecretString};
 use serde::{de::DeserializeOwned, Serialize};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
@@ -72,7 +72,7 @@ impl CeremonyKind {
 }
 
 /// A hash of a high-entropy, server-authenticated browser or session binding.
-// [spec:trapezia:def:passkey.ceremony.artifacts]
+// [spec:trapezia:def:passkey.ceremony.artifacts+1]
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub struct CeremonyBinding([u8; 32]);
 
@@ -97,10 +97,10 @@ impl fmt::Debug for CeremonyBinding {
     }
 }
 
-// [spec:trapezia:def:passkey.ceremony.artifacts]
+// [spec:trapezia:def:passkey.ceremony.artifacts+1]
 // [spec:trapezia:req:passkey.ceremony.secrets+1]
 #[derive(Debug)]
-pub struct CeremonyToken(Secret<String>);
+pub struct CeremonyToken(SecretString);
 
 impl CeremonyToken {
     pub fn expose_secret(&self) -> &str {
@@ -255,7 +255,7 @@ impl Clock for SystemClock {
     }
 }
 
-// [spec:trapezia:def:passkey.ceremony.artifacts]
+// [spec:trapezia:def:passkey.ceremony.artifacts+1]
 pub struct RegistrationStart {
     pub ceremony_token: CeremonyToken,
     pub options: CreationChallengeResponse,
@@ -274,7 +274,7 @@ impl fmt::Debug for RegistrationStart {
     }
 }
 
-// [spec:trapezia:def:passkey.ceremony.artifacts]
+// [spec:trapezia:def:passkey.ceremony.artifacts+1]
 pub struct AuthenticationStart {
     pub ceremony_token: CeremonyToken,
     pub options: RequestChallengeResponse,
@@ -293,7 +293,7 @@ impl fmt::Debug for AuthenticationStart {
     }
 }
 
-// [spec:trapezia:def:passkey.ceremony.artifacts]
+// [spec:trapezia:def:passkey.ceremony.artifacts+1]
 #[derive(Clone, Debug)]
 pub struct PasskeySummary {
     pub id: PasskeyId,
@@ -302,7 +302,7 @@ pub struct PasskeySummary {
     pub last_used_at: Option<DateTime<Utc>>,
 }
 
-// [spec:trapezia:def:passkey.ceremony.artifacts]
+// [spec:trapezia:def:passkey.ceremony.artifacts+1]
 #[derive(Clone, Debug)]
 pub struct AuthenticatedUser {
     user_id: UserId,
@@ -324,7 +324,7 @@ impl AuthenticatedUser {
     }
 }
 
-// [spec:trapezia:def:passkey.ceremony.artifacts]
+// [spec:trapezia:def:passkey.ceremony.artifacts+1]
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("invalid passkey configuration")]
@@ -955,7 +955,7 @@ where
             })
             .await
             .map_err(store_error)?;
-        Ok(CeremonyToken(Secret::new(token)))
+        Ok(CeremonyToken(SecretString::from(token)))
     }
 
     // [spec:trapezia:req:passkey.ceremony.registration]
@@ -1726,7 +1726,7 @@ mod tests {
     // [spec:trapezia:req:passkey.store.revocation/test]
     // [spec:trapezia:req:pqc.passkey-agility/test]
     // [spec:trapezia:def:passkey.ceremony/test]
-    // [spec:trapezia:def:passkey.ceremony.artifacts/test]
+    // [spec:trapezia:def:passkey.ceremony.artifacts+1/test]
     // [spec:trapezia:req:passkey.ceremony.state-codec/test]
     #[tokio::test]
     async fn software_passkey_completes_registration_and_authentication_once() {

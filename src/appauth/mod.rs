@@ -9,7 +9,7 @@ use rand::{
     rngs::{SysError, SysRng},
     TryRng,
 };
-use secrecy::{ExposeSecret, Secret};
+use secrecy::{ExposeSecret, SecretBox, SecretSlice, SecretString};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 
@@ -40,19 +40,19 @@ const MAX_METADATA_BYTES: usize = 16 * 1_024;
 const MAX_AUTHORIZATION_COMPONENT_BYTES: usize = 256;
 const MAX_SCOPES: usize = 64;
 
-// [spec:trapezia:def:appauth.token]
+// [spec:trapezia:def:appauth.token+1]
 #[nova::newtype(serde, copy, new)]
 pub type AppAuthId = uuid::Uuid;
 
 crate::postgres::impl_pgorm_uuid_newtype!(AppAuthId);
 
-// [spec:trapezia:def:appauth.token]
+// [spec:trapezia:def:appauth.token+1]
 #[nova::newtype(serde, copy, new)]
 pub type CredentialId = uuid::Uuid;
 
 crate::postgres::impl_pgorm_uuid_newtype!(CredentialId);
 
-// [spec:trapezia:def:appauth.token]
+// [spec:trapezia:def:appauth.token+1]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Expiry {
     Never,
@@ -275,7 +275,7 @@ pub struct NewAppAuth {
     credential_expiry: Expiry,
 }
 
-// [spec:trapezia:req:appauth.token.secret-redaction]
+// [spec:trapezia:req:appauth.token.secret-redaction+1]
 impl std::fmt::Debug for NewAppAuth {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("NewAppAuth")
@@ -338,7 +338,7 @@ impl NewAppAuth {
     }
 }
 
-// [spec:trapezia:def:appauth.token]
+// [spec:trapezia:def:appauth.token+1]
 #[derive(Clone)]
 pub struct AppAuth {
     pub id: AppAuthId,
@@ -350,7 +350,7 @@ pub struct AppAuth {
     pub disabled_at: Option<DateTime<Utc>>,
 }
 
-// [spec:trapezia:req:appauth.token.secret-redaction]
+// [spec:trapezia:req:appauth.token.secret-redaction+1]
 impl std::fmt::Debug for AppAuth {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("AppAuth")
@@ -368,7 +368,7 @@ impl std::fmt::Debug for AppAuth {
     }
 }
 
-// [spec:trapezia:def:appauth.token]
+// [spec:trapezia:def:appauth.token+1]
 #[derive(Debug, Clone)]
 pub struct AppCredential {
     pub id: CredentialId,
@@ -378,33 +378,33 @@ pub struct AppCredential {
     pub revoked_at: Option<DateTime<Utc>>,
 }
 
-// [spec:trapezia:def:appauth.token]
-// [spec:trapezia:req:appauth.token.secret-redaction]
-pub struct AppAuthToken(Secret<String>);
+// [spec:trapezia:def:appauth.token+1]
+// [spec:trapezia:req:appauth.token.secret-redaction+1]
+pub struct AppAuthToken(SecretString);
 
 impl AppAuthToken {
-    // [spec:trapezia:req:appauth.token.secret-redaction]
+    // [spec:trapezia:req:appauth.token.secret-redaction+1]
     pub fn expose_secret(&self) -> &str {
         self.0.expose_secret()
     }
 
     // [spec:trapezia:syn:appauth.token.wire-format+1]
-    fn generate(id: CredentialId) -> Result<(Self, Secret<[u8; TOKEN_SECRET_BYTES]>), SysError> {
+    fn generate(id: CredentialId) -> Result<(Self, SecretBox<[u8; TOKEN_SECRET_BYTES]>), SysError> {
         let mut secret = [0_u8; TOKEN_SECRET_BYTES];
         SysRng.try_fill_bytes(&mut secret)?;
-        let secret = Secret::new(secret);
-        let encoded_secret = Secret::new(URL_SAFE_NO_PAD.encode(secret.expose_secret()));
+        let secret = SecretBox::new(Box::new(secret));
+        let encoded_secret = SecretString::from(URL_SAFE_NO_PAD.encode(secret.expose_secret()));
         let token = format!(
             "{TOKEN_PREFIX}.{TOKEN_VERSION}.{}.{encoded_secret}",
             *id,
             encoded_secret = encoded_secret.expose_secret()
         );
         debug_assert_eq!(token.len(), TOKEN_BYTES);
-        Ok((Self(Secret::new(token)), secret))
+        Ok((Self(SecretString::from(token)), secret))
     }
 
     // [spec:trapezia:req:appauth.token.bounded-parse]
-    fn parse(value: &str) -> Option<(CredentialId, Secret<[u8; TOKEN_SECRET_BYTES]>)> {
+    fn parse(value: &str) -> Option<(CredentialId, SecretBox<[u8; TOKEN_SECRET_BYTES]>)> {
         if value.len() != TOKEN_BYTES || !value.is_ascii() {
             return None;
         }
@@ -425,17 +425,16 @@ impl AppAuthToken {
             return None;
         }
 
-        let decoded_secret = Secret::new(URL_SAFE_NO_PAD.decode(encoded_secret).ok()?);
+        let decoded_secret = SecretSlice::from(URL_SAFE_NO_PAD.decode(encoded_secret).ok()?);
         if URL_SAFE_NO_PAD.encode(decoded_secret.expose_secret()) != encoded_secret {
             return None;
         }
-        let secret: [u8; TOKEN_SECRET_BYTES] =
-            decoded_secret.expose_secret().as_slice().try_into().ok()?;
-        Some((CredentialId::new(id), Secret::new(secret)))
+        let secret: [u8; TOKEN_SECRET_BYTES] = decoded_secret.expose_secret().try_into().ok()?;
+        Some((CredentialId::new(id), SecretBox::new(Box::new(secret))))
     }
 }
 
-// [spec:trapezia:req:appauth.token.secret-redaction]
+// [spec:trapezia:req:appauth.token.secret-redaction+1]
 impl std::fmt::Debug for AppAuthToken {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("AppAuthToken([REDACTED])")
@@ -457,7 +456,7 @@ pub struct CreatedCredential {
     pub token: AppAuthToken,
 }
 
-// [spec:trapezia:def:appauth.token]
+// [spec:trapezia:def:appauth.token+1]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) struct TokenDigest([u8; 32]);
 
@@ -485,7 +484,7 @@ impl TokenDigest {
     }
 }
 
-// [spec:trapezia:req:appauth.token.secret-redaction]
+// [spec:trapezia:req:appauth.token.secret-redaction+1]
 impl std::fmt::Debug for TokenDigest {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("TokenDigest([REDACTED])")
@@ -530,7 +529,7 @@ impl StoredCredential {
     }
 }
 
-// [spec:trapezia:req:appauth.token.secret-redaction]
+// [spec:trapezia:req:appauth.token.secret-redaction+1]
 impl std::fmt::Debug for StoredCredential {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("StoredCredential")
@@ -547,7 +546,7 @@ mod sealed {
     pub trait Manager {}
 }
 
-// [spec:trapezia:def:appauth.token]
+// [spec:trapezia:def:appauth.token+1]
 // [spec:trapezia:def:appauth.policy.manager]
 #[doc(hidden)]
 #[async_trait]
@@ -584,12 +583,12 @@ pub trait CredentialManagerAuthority: sealed::Manager + Send + Sync {
     ) -> Result<bool, Self::Error>;
 }
 
-// [spec:trapezia:def:appauth.token]
+// [spec:trapezia:def:appauth.token+1]
 pub trait Clock: Send + Sync {
     fn now(&self) -> DateTime<Utc>;
 }
 
-// [spec:trapezia:def:appauth.token]
+// [spec:trapezia:def:appauth.token+1]
 #[derive(Debug, Clone, Copy, Default)]
 pub struct SystemClock;
 
@@ -599,7 +598,7 @@ impl Clock for SystemClock {
     }
 }
 
-// [spec:trapezia:def:appauth.token]
+// [spec:trapezia:def:appauth.token+1]
 pub struct Authenticator<V, C = SystemClock> {
     verifier: V,
     clock: C,
@@ -641,7 +640,7 @@ impl<M, C> CredentialManager<M, C> {
     }
 }
 
-// [spec:trapezia:def:appauth.token]
+// [spec:trapezia:def:appauth.token+1]
 #[derive(Debug, thiserror::Error)]
 pub enum AuthenticationError<E: std::error::Error + 'static> {
     #[error("credential verifier failed")]
@@ -677,7 +676,7 @@ struct InvalidCredential;
 ///
 /// Do not cache this value or use it to authorize a long-lived connection. Reauthenticate when a
 /// new request begins and before `valid_until` for any connection that remains open.
-// [spec:trapezia:def:appauth.token]
+// [spec:trapezia:def:appauth.token+1]
 #[derive(Debug)]
 #[must_use = "authenticated identities are request-scoped and should be consumed immediately"]
 pub struct AuthenticatedApp {
@@ -1050,9 +1049,9 @@ mod tests {
             .unwrap()
     }
 
-    // [spec:trapezia:def:appauth.token/test]
+    // [spec:trapezia:def:appauth.token+1/test]
     // [spec:trapezia:syn:appauth.token.wire-format+1/test]
-    // [spec:trapezia:req:appauth.token.secret-redaction/test]
+    // [spec:trapezia:req:appauth.token.secret-redaction+1/test]
     // [spec:trapezia:req:pqc.hash-agility/test]
     #[tokio::test]
     async fn generated_token_is_versioned_bounded_and_authenticates() {

@@ -9,10 +9,10 @@ This specification defines the phishing-resistant WebAuthn passkey ceremony engi
 > `PasskeyConfig` carries the Relying Party identifier (`rp_id`), display name (`rp_name`), primary origin (`primary_origin`), optional `additional_origins`, `ceremony_ttl` (default 5 minutes), and `authenticator_timeout` (default 300 seconds), with builder methods `add_allowed_origin`, `ceremony_ttl`, and `authenticator_timeout`.
 > `PasskeyId` is a `uuid::Uuid` newtype identifying a stored passkey, and `CeremonyKind` distinguishes `Registration` (`"registration"`) from `Authentication` (`"authentication"`).
 
-> [spec:trapezia:def:passkey.ceremony.artifacts]
+> [spec:trapezia:def:passkey.ceremony.artifacts+1]
 > The ceremony engine defines the following boundary types:
 > - `CeremonyBinding`: an opaque 32-byte SHA-256 digest of a server-authenticated browser or session binding value.
-> - `CeremonyToken`: a `secrecy::Secret<String>` wrapper exposing the encoded bearer token only via `expose_secret()`.
+> - `CeremonyToken`: a `secrecy::SecretString` wrapper exposing the encoded bearer token only via `expose_secret()`.
 > - `RegistrationStart` and `AuthenticationStart`: ceremony start outputs containing `ceremony_token`, WebAuthn challenge `options` (`CreationChallengeResponse` / `RequestChallengeResponse`), and `expires_at`.
 > - `PasskeySummary`: non-secret credential metadata (`id`, `label`, `created_at`, `last_used_at`).
 > - `AuthenticatedUser`: verified authentication result exposing `user_id()`, `passkey_id()`, and `authenticated_at()`.

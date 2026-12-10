@@ -4,8 +4,8 @@ This specification defines machine-to-machine application authentication, typed 
 
 ## Tokens and Verification
 
-> [spec:trapezia:def:appauth.token]
-> An application authentication credential consists of an `AppAuth` record (identified by `AppAuthId` with `name`, optional `description`, JSON `meta`, `Authorization`, `created_at`, and optional `disabled_at`), one or more `AppCredential` records (identified by `CredentialId` with `app_id`, `created_at`, `Expiry`, and optional `revoked_at`), an opaque `AppAuthToken` wrapping a `Secret<String>`, and a 32-byte `TokenDigest`. `Authenticator<V, C>` verifies presented tokens against a `CredentialVerifier` and `Clock` (defaulting to `SystemClock`), returning either a `#[must_use]` request-scoped `AuthenticatedApp` proof (`id`, `credential_id`, `authenticated_at`, `valid_until`, `authorization`) or an `AuthenticationError` (`Authority`, `InvalidCredential`, `AccessDenied`).
+> [spec:trapezia:def:appauth.token+1]
+> An application authentication credential consists of an `AppAuth` record (identified by `AppAuthId` with `name`, optional `description`, JSON `meta`, `Authorization`, `created_at`, and optional `disabled_at`), one or more `AppCredential` records (identified by `CredentialId` with `app_id`, `created_at`, `Expiry`, and optional `revoked_at`), an opaque `AppAuthToken` wrapping a `SecretString`, and a 32-byte `TokenDigest`. `Authenticator<V, C>` verifies presented tokens against a `CredentialVerifier` and `Clock` (defaulting to `SystemClock`), returning either a `#[must_use]` request-scoped `AuthenticatedApp` proof (`id`, `credential_id`, `authenticated_at`, `valid_until`, `authorization`) or an `AuthenticationError` (`Authority`, `InvalidCredential`, `AccessDenied`).
 
 > [spec:trapezia:syn:appauth.token.wire-format+1]
 > A well-formed v1 application token is an ASCII string of exactly 96 bytes (`TOKEN_BYTES`) with four dot-separated segments `trapezia_app.v1.<credential_id>.<secret>`, where `<credential_id>` is a 36-byte hyphenated UUID and `<secret>` is the canonical 43-character unpadded URL-safe Base64 encoding of 32 cryptographically random bytes from the operating system's random number generator (`rand::rngs::SysRng`).
@@ -16,8 +16,8 @@ This specification defines machine-to-machine application authentication, typed 
 > [spec:trapezia:req:appauth.token.digest-verify]
 > Presented credential secrets MUST be verified by computing the SHA-256 digest of the decoded 32-byte secret (`TokenDigest::from_secret`) and comparing it to the stored `TokenDigest` in constant time (`ConstantTimeEq::ct_eq`). Malformed tokens, unknown credential identifiers, and mismatched secrets MUST all return the single public error variant `AuthenticationError::InvalidCredential`.
 
-> [spec:trapezia:req:appauth.token.secret-redaction]
-> `AppAuthToken` MUST wrap the plaintext token string in `secrecy::Secret<String>` and require an explicit `expose_secret()` call to read it. `Debug` implementations for `AppAuthToken`, `TokenDigest`, and `StoredCredential` MUST redact token and digest material as `[REDACTED]`, and `Debug` implementations for `AppAuth` and `NewAppAuth` MUST redact `description` (when present) and `meta` as `[REDACTED]`.
+> [spec:trapezia:req:appauth.token.secret-redaction+1]
+> `AppAuthToken` MUST wrap the plaintext token string in `secrecy::SecretString` and require an explicit `expose_secret()` call to read it. `Debug` implementations for `AppAuthToken`, `TokenDigest`, and `StoredCredential` MUST redact token and digest material as `[REDACTED]`, and `Debug` implementations for `AppAuth` and `NewAppAuth` MUST redact `description` (when present) and `meta` as `[REDACTED]`.
 
 > [spec:trapezia:req:appauth.token.active-state]
 > `Authenticator::authenticate` MUST deny authentication with `AuthenticationError::InvalidCredential` when the credential is expired at the current `Clock::now()` instant (`Expiry::At(t)` with `t <= now`), when `credential.revoked_at` is `Some`, or when `app_auth.disabled_at` is `Some`. `StoredCredential::authenticate` MUST evaluate the constant-time digest comparison together with these active-state checks before succeeding.

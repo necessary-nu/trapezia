@@ -5,7 +5,7 @@ use poem::{
     http::{header, StatusCode},
     Endpoint, FromRequest, IntoResponse, Middleware, Request, RequestBody, Response, Result,
 };
-use secrecy::{ExposeSecret, Secret};
+use secrecy::{ExposeSecret, SecretString};
 
 use super::cookie::{clear_cookie_header, read_cookie, set_cookie_header, CookieConfig};
 use crate::session::{self, SessionBackend, SessionId};
@@ -70,7 +70,7 @@ impl SessionLookupError for session::redis::Error {
 
 /// A session id in the form command-line clients send as `Authorization: Bearer`.
 // [spec:trapezia:def:web.session]
-pub struct SessionToken(Secret<String>);
+pub struct SessionToken(SecretString);
 
 impl SessionToken {
     // [spec:trapezia:syn:web.session.bearer]
@@ -78,7 +78,7 @@ impl SessionToken {
         let mut token = String::with_capacity(TOKEN_PREFIX.len() + 36);
         token.push_str(TOKEN_PREFIX);
         token.push_str(&id.to_string());
-        Self(Secret::new(token))
+        Self(SecretString::from(token))
     }
 
     pub fn expose_secret(&self) -> &str {

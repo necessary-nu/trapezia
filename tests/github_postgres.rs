@@ -2,7 +2,7 @@
 
 use chrono::{Duration, Utc};
 use pgorm::Connection;
-use secrecy::{ExposeSecret, Secret};
+use secrecy::{ExposeSecret, SecretString};
 use trapezia::{
     github::{
         GitHubIdentityStore, GitHubUser, GitHubUserId, IdentityError, LoginBinding, LoginFlowStore,
@@ -17,7 +17,7 @@ fn flow(state: u8, binding: &LoginBinding, expires_in: Duration) -> NewLoginFlow
     NewLoginFlow {
         state_hash: [state; 32],
         binding_hash: *binding.as_bytes(),
-        pkce_verifier: Secret::new(format!("{state:043}")),
+        pkce_verifier: SecretString::from(format!("{state:043}")),
         context: Some("/datasets/sme".to_string()),
         created_at: now - Duration::minutes(1),
         expires_at: now + expires_in,

@@ -4,7 +4,7 @@ use poem::{
     http::{header, StatusCode},
     Endpoint, FromRequest, IntoResponse, Middleware, Request, RequestBody, Response, Result,
 };
-use secrecy::{ExposeSecret, Secret};
+use secrecy::{ExposeSecret, SecretString};
 
 use crate::appauth::{
     AccessPolicy, AuthenticatedApp, AuthenticationError, Authenticator, Clock, CredentialVerifier,
@@ -16,8 +16,8 @@ const MAX_AUTHORIZATION_BYTES: usize = 1024;
 
 /// The application token from `Authorization: Bearer`, for handlers that build their
 /// `AccessPolicy` from the request and call `Authenticator::authenticate` themselves.
-// [spec:trapezia:def:web.appauth]
-pub struct AppBearer(Secret<String>);
+// [spec:trapezia:def:web.appauth+1]
+pub struct AppBearer(SecretString);
 
 impl AppBearer {
     pub fn expose_secret(&self) -> &str {
@@ -61,14 +61,14 @@ fn challenge(status: StatusCode, error: Option<&str>) -> poem::Error {
 impl<'a> FromRequest<'a> for AppBearer {
     async fn from_request(request: &'a Request, _body: &mut RequestBody) -> Result<Self> {
         app_token(request)
-            .map(|token| Self(Secret::new(token.to_string())))
+            .map(|token| Self(SecretString::from(token.to_string())))
             .ok_or_else(|| challenge(StatusCode::UNAUTHORIZED, None))
     }
 }
 
 /// The application `AppAuthMiddleware` authenticated for this request. It is valid for this
 /// request only.
-// [spec:trapezia:def:web.appauth]
+// [spec:trapezia:def:web.appauth+1]
 #[derive(Clone, Debug)]
 pub struct CurrentApp(pub Arc<AuthenticatedApp>);
 
@@ -82,7 +82,7 @@ impl<'a> FromRequest<'a> for CurrentApp {
     }
 }
 
-// [spec:trapezia:def:web.appauth]
+// [spec:trapezia:def:web.appauth+1]
 pub struct AppAuthMiddleware<V, C = SystemClock> {
     authenticator: Arc<Authenticator<V, C>>,
     policy: Arc<AccessPolicy>,
@@ -131,7 +131,7 @@ where
     // [spec:trapezia:req:web.appauth.middleware]
     async fn call(&self, mut request: Request) -> Result<Self::Output> {
         let token = app_token(&request)
-            .map(|token| Secret::new(token.to_string()))
+            .map(|token| SecretString::from(token.to_string()))
             .ok_or_else(|| challenge(StatusCode::UNAUTHORIZED, None))?;
         let app = self
             .authenticator
@@ -207,7 +207,7 @@ mod tests {
             .map(|value| value.to_str().unwrap())
     }
 
-    // [spec:trapezia:def:web.appauth/test]
+    // [spec:trapezia:def:web.appauth+1/test]
     // [spec:trapezia:req:web.appauth.middleware/test]
     #[tokio::test]
     async fn valid_credentials_reach_the_handler() {
@@ -337,7 +337,7 @@ mod tests {
             assert_eq!(www_authenticate(&response), Some("Bearer"));
         }
         assert_eq!(
-            format!("{:?}", AppBearer(Secret::new(valid))),
+            format!("{:?}", AppBearer(SecretString::from(valid))),
             "AppBearer([REDACTED])"
         );
     }

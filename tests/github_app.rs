@@ -15,7 +15,7 @@ use base64::{
 };
 use chrono::{DateTime, Duration, TimeZone, Utc};
 use github_support::{FakeGitHub, Reply};
-use secrecy::Secret;
+use secrecy::SecretString;
 use serde_json::json;
 use trapezia::{
     appauth::Clock,
@@ -78,7 +78,7 @@ fn verify_app_jwt(public_key: &[u8], authorization: Option<&str>) {
 
 async fn app(github: &FakeGitHub, pem: String, clock: TestClock) -> GitHubApp<TestClock> {
     GitHubApp::new(
-        GitHubAppConfig::new(CLIENT_ID, Secret::new(pem), INSTALLATION)
+        GitHubAppConfig::new(CLIENT_ID, SecretString::from(pem), INSTALLATION)
             .endpoints(github.endpoints()),
     )
     .unwrap()

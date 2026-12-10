@@ -4,7 +4,7 @@ use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use chrono::{DateTime, Duration, Utc};
 use rand::{rngs::SysRng, TryRng};
 use reqwest::{header, Method, StatusCode};
-use secrecy::{ExposeSecret, Secret};
+use secrecy::{ExposeSecret, SecretString};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
@@ -84,7 +84,7 @@ pub struct GitHubLogin {
 // [spec:trapezia:req:github.device-flow]
 #[derive(Debug)]
 pub struct DeviceLogin {
-    pub device_code: Secret<String>,
+    pub device_code: SecretString,
     pub user_code: String,
     pub verification_uri: Url,
     pub expires_at: DateTime<Utc>,
@@ -147,9 +147,9 @@ impl TokenReply {
             });
         }
         match self.access_token {
-            Some(token) if !token.is_empty() && token.len() <= MAX_ISSUED_TOKEN_BYTES => {
-                Ok(TokenOutcome::Granted(AccessToken(Secret::new(token))))
-            }
+            Some(token) if !token.is_empty() && token.len() <= MAX_ISSUED_TOKEN_BYTES => Ok(
+                TokenOutcome::Granted(AccessToken(SecretString::from(token))),
+            ),
             _ => Err(Error::InvalidResponse),
         }
     }
@@ -244,7 +244,7 @@ where
             .insert_flow(NewLoginFlow {
                 state_hash: Sha256::digest(state).into(),
                 binding_hash: *binding.as_bytes(),
-                pkce_verifier: Secret::new(verifier),
+                pkce_verifier: SecretString::from(verifier),
                 context,
                 created_at: now,
                 expires_at,
@@ -334,7 +334,7 @@ where
             Duration::try_seconds(reply.expires_in as i64).ok_or(Error::InvalidResponse)?;
 
         Ok(DeviceLogin {
-            device_code: Secret::new(reply.device_code),
+            device_code: SecretString::from(reply.device_code),
             user_code: reply.user_code,
             verification_uri,
             expires_at: self.clock.now() + expires_in,
@@ -477,7 +477,7 @@ mod tests {
     fn oauth(scopes: &[&str]) -> GitHubOAuth<MemoryLoginFlowStore, FixedClock> {
         let config = GitHubConfig::new(
             "Iv23liExample",
-            Secret::new("shh".to_string()),
+            SecretString::from("shh".to_string()),
             Url::parse("https://app.example/auth/github/callback").unwrap(),
         )
         .scopes(scopes.iter().copied());
@@ -544,7 +544,7 @@ mod tests {
             query["code_challenge"],
             URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()))
         );
-        assert!(!start.authorize_url.as_str().contains(verifier.as_str()));
+        assert!(!start.authorize_url.as_str().contains(verifier));
     }
 
     // [spec:trapezia:req:github.login.secrets+1/test]

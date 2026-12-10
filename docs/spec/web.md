@@ -44,9 +44,9 @@ This document specifies the `web` module (`src/web/`), enabled by the `poem` Car
 
 ## Application Credentials
 
-> [spec:trapezia:def:web.appauth]
+> [spec:trapezia:def:web.appauth+1]
 > `web::appauth` defines:
-> - `AppBearer`: an extractor holding the raw `trapezia_app.v1.` token from `Authorization` as a `Secret<String>`.
+> - `AppBearer`: an extractor holding the raw `trapezia_app.v1.` token from `Authorization` as a `SecretString`.
 > - `AppAuthMiddleware<V, C>`: a `poem::Middleware` that authenticates every request against one `AccessPolicy` with an `appauth::Authenticator`.
 > - `CurrentApp`: an `Arc<AuthenticatedApp>` that the middleware inserts into request extensions.
 

@@ -813,6 +813,22 @@ children (
                 id deps-upgrade.secrecy
                 title "Upgrade secrecy to 0.10 across the public API"
                 deps (deps-upgrade.rustcrypto)
+                sealed true
+                log (
+                    {
+                        at 2026-12-10T09:01:53.080896Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-10T09:05:42.201552Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
             }
 
             {

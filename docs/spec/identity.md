@@ -61,17 +61,17 @@ Validated usernames, identity-only user records, and separate password credentia
 
 ## Password Credential Store
 
-> [spec:trapezia:def:password.store]
+> [spec:trapezia:def:password.store+1]
 > Password credentials are stored independently of `User` identities via
 > `PasswordCredential` (pairing `user_id: UserId` with a private
-> `secrecy::Secret<String>` hash), the `PasswordStore` and
+> `secrecy::SecretString` hash), the `PasswordStore` and
 > `PasswordStoreTransactional<'a>` traits, `password::Error`, and the
 > PostgreSQL store `PgPasswords<S>` parameterized over a
 > `strategy::password::Strategy`.
 
-> [spec:trapezia:req:password.store.verify+1]
+> [spec:trapezia:req:password.store.verify+2]
 > `PgPasswords::verify_password` MUST load the stored hash for `user_id` into
-> a `Secret<String>`, delegate comparison to `Strategy::verify_password`, and
+> a `SecretString`, delegate comparison to `Strategy::verify_password`, and
 > return `Ok(())` only when the strategy returns `true`. Both a missing
 > credential row (`None` from `query_opt`) and a `false` verification
 > result MUST return `Error::InvalidPassword`, while other `pgorm` or strategy

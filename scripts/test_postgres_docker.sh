@@ -108,6 +108,10 @@ echo "Running PostgreSQL passkey contracts"
 TEST_DATABASE_URL="$database_url" \
   cargo test --locked --features passkey --test passkey_postgres -- --ignored
 
+echo "Running PostgreSQL password contracts"
+TEST_DATABASE_URL="$database_url" \
+  cargo test --locked --test password_postgres -- --ignored
+
 echo "Running PostgreSQL session contracts"
 TEST_DATABASE_URL="$database_url" \
   cargo test --locked --test session_postgres -- --ignored

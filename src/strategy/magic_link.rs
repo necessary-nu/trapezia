@@ -6,7 +6,7 @@ use rand::{
     distr::{Distribution, Uniform},
     Rng,
 };
-use secrecy::{ExposeSecret, Secret};
+use secrecy::{ExposeSecret, SecretSlice, SecretString};
 #[cfg(feature = "redis")]
 use serde::de::DeserializeOwned;
 use sha2::Sha256;
@@ -110,7 +110,7 @@ impl<S: MagicLinkSession, G: MagicLinkGenerator> MagicLinkStrategy<S, G> {
 }
 
 // [spec:trapezia:def:magic-link.strategy]
-pub struct MagicLinkVerificationKey(Secret<Vec<u8>>);
+pub struct MagicLinkVerificationKey(SecretSlice<u8>);
 
 impl MagicLinkVerificationKey {
     // [spec:trapezia:req:magic-link.strategy.key-and-redaction]
@@ -118,7 +118,7 @@ impl MagicLinkVerificationKey {
         if key.len() < MIN_HMAC_KEY_BYTES {
             return Err(ConfigurationError::VerificationKeyTooShort);
         }
-        Ok(Self(Secret::new(key)))
+        Ok(Self(SecretSlice::from(key)))
     }
 
     // [spec:trapezia:req:magic-link.strategy.hmac-storage]
@@ -146,7 +146,7 @@ pub enum ConfigurationError {
 
 // [spec:trapezia:def:magic-link.strategy]
 pub struct MagicLink {
-    identity_secret: Secret<String>,
+    identity_secret: SecretString,
     identity_key: String,
 }
 
@@ -185,7 +185,7 @@ impl MagicLinkGenerator for UuidSecret {
         let mut secret = [0_u8; 32];
         rand::rng().fill_bytes(&mut secret);
         MagicLink {
-            identity_secret: Secret::new(URL_SAFE_NO_PAD.encode(secret)),
+            identity_secret: SecretString::from(URL_SAFE_NO_PAD.encode(secret)),
             identity_key: Uuid::new_v4().as_simple().to_string(),
         }
     }
@@ -206,7 +206,7 @@ impl MagicLinkGenerator for NumericSecret {
         }
 
         MagicLink {
-            identity_secret: Secret::new(secret),
+            identity_secret: SecretString::from(secret),
             identity_key: Uuid::new_v4().as_simple().to_string(),
         }
     }

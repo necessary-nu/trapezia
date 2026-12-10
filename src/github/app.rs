@@ -7,7 +7,7 @@ use aws_lc_rs::{
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use chrono::{DateTime, Duration, Utc};
 use reqwest::{Method, StatusCode};
-use secrecy::{ExposeSecret, Secret};
+use secrecy::{ExposeSecret, SecretString};
 use serde::Deserialize;
 
 use super::{
@@ -24,10 +24,10 @@ const JWT_BACKDATE_SECONDS: i64 = 60;
 const JWT_LIFETIME_SECONDS: i64 = 540;
 const MAX_INSTALLATION_TOKEN_BYTES: usize = 1024;
 
-// [spec:trapezia:def:github.app]
+// [spec:trapezia:def:github.app+1]
 pub struct GitHubAppConfig {
     pub client_id: String,
-    pub private_key_pem: Secret<String>,
+    pub private_key_pem: SecretString,
     pub installation_id: u64,
     pub endpoints: GitHubEndpoints,
 }
@@ -35,7 +35,7 @@ pub struct GitHubAppConfig {
 impl GitHubAppConfig {
     pub fn new(
         client_id: impl Into<String>,
-        private_key_pem: Secret<String>,
+        private_key_pem: SecretString,
         installation_id: u64,
     ) -> Self {
         Self {
@@ -64,7 +64,7 @@ impl fmt::Debug for GitHubAppConfig {
     }
 }
 
-// [spec:trapezia:def:github.app]
+// [spec:trapezia:def:github.app+1]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TeamRole {
@@ -72,7 +72,7 @@ pub enum TeamRole {
     Maintainer,
 }
 
-// [spec:trapezia:def:github.app]
+// [spec:trapezia:def:github.app+1]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum MembershipState {
@@ -80,7 +80,7 @@ pub enum MembershipState {
     Pending,
 }
 
-// [spec:trapezia:def:github.app]
+// [spec:trapezia:def:github.app+1]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 pub struct TeamMembership {
     pub role: TeamRole,
@@ -89,14 +89,14 @@ pub struct TeamMembership {
 
 impl TeamMembership {
     /// A pending membership is an invitation the user has not accepted, and grants nothing.
-    // [spec:trapezia:def:github.app]
+    // [spec:trapezia:def:github.app+1]
     pub fn is_active(&self) -> bool {
         self.state == MembershipState::Active
     }
 }
 
 struct CachedToken {
-    token: Secret<String>,
+    token: SecretString,
     expires_at: DateTime<Utc>,
 }
 
@@ -107,7 +107,7 @@ struct InstallationTokenReply {
 }
 
 /// Looks things up in GitHub as one installation of a GitHub App, on the app's own credentials.
-// [spec:trapezia:def:github.app]
+// [spec:trapezia:def:github.app+1]
 pub struct GitHubApp<C = SystemClock> {
     client_id: String,
     installation_id: u64,
@@ -235,7 +235,7 @@ impl<C: Clock> GitHubApp<C> {
     }
 
     // [spec:trapezia:req:github.app.installation-token]
-    async fn installation_token(&self) -> Result<Secret<String>, Error> {
+    async fn installation_token(&self) -> Result<SecretString, Error> {
         let now = self.clock.now();
         if let Some(cached) = self
             .token
@@ -274,7 +274,7 @@ impl<C: Clock> GitHubApp<C> {
             return Err(Error::InvalidResponse);
         }
 
-        let token = Secret::new(reply.token);
+        let token = SecretString::from(reply.token);
         *self
             .token
             .lock()
@@ -286,7 +286,7 @@ impl<C: Clock> GitHubApp<C> {
     }
 
     // [spec:trapezia:req:github.app.jwt]
-    fn app_jwt(&self) -> Result<Secret<String>, Error> {
+    fn app_jwt(&self) -> Result<SecretString, Error> {
         let now = self.clock.now().timestamp();
         let header = URL_SAFE_NO_PAD.encode(br#"{"alg":"RS256","typ":"JWT"}"#);
         let claims = serde_json::json!({
@@ -305,7 +305,7 @@ impl<C: Clock> GitHubApp<C> {
                 &mut signature,
             )
             .map_err(|_| Error::Signing)?;
-        Ok(Secret::new(format!(
+        Ok(SecretString::from(format!(
             "{signing_input}.{}",
             URL_SAFE_NO_PAD.encode(signature)
         )))
@@ -406,7 +406,7 @@ mod tests {
     fn app(private_key_pem: &str, now: DateTime<Utc>) -> GitHubApp<FixedClock> {
         GitHubApp::new(GitHubAppConfig::new(
             "Iv23liExample",
-            Secret::new(private_key_pem.to_string()),
+            SecretString::from(private_key_pem.to_string()),
             12345,
         ))
         .unwrap()
@@ -464,7 +464,7 @@ mod tests {
         ] {
             let result = GitHubApp::new(GitHubAppConfig::new(
                 "Iv23liExample",
-                Secret::new(pem.to_string()),
+                SecretString::from(pem.to_string()),
                 1,
             ));
             assert!(matches!(
@@ -473,13 +473,17 @@ mod tests {
             ));
         }
         let key = test_key();
-        let config = GitHubAppConfig::new("Iv23liExample", Secret::new(key.pkcs8_pem.clone()), 1);
+        let config = GitHubAppConfig::new(
+            "Iv23liExample",
+            SecretString::from(key.pkcs8_pem.clone()),
+            1,
+        );
         assert!(!format!("{config:?}").contains("BEGIN"));
         let app = GitHubApp::new(config).unwrap();
         assert!(format!("{app:?}").contains("[REDACTED]"));
     }
 
-    // [spec:trapezia:def:github.app/test]
+    // [spec:trapezia:def:github.app+1/test]
     #[test]
     fn only_active_memberships_count() {
         let active: TeamMembership =

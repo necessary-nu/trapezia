@@ -4,11 +4,11 @@ This document specifies the `strategy` module (`src/strategy/mod.rs`, `src/strat
 
 ## Password Hashing Strategy
 
-> [spec:trapezia:def:password.strategy]
+> [spec:trapezia:def:password.strategy+1]
 > The `strategy::password` module defines the `Send + Sync` trait
 > `Strategy` with methods `generate_password_hash` and `verify_password`,
 > its `Argon2idStrategy` implementation configured with a
-> `Secret<Vec<u8>>` pepper and Argon2id cost parameters (`memory_mib`,
+> `SecretSlice<u8>` pepper and Argon2id cost parameters (`memory_mib`,
 > `iteration_count`, `parallelism_degree`), the `strategy::password::Error`
 > enum (`PepperTooWeak`, `MemoryUseTooWeak`, `MemoryUseTooLarge`,
 > `IterationTooWeak`, `ParallelismTooWeak`, `PasswordTooShort`,
@@ -36,12 +36,12 @@ This document specifies the `strategy` module (`src/strategy/mod.rs`, `src/strat
 > `Error::PasswordTooShort`, counting characters rather than UTF-8 byte
 > length.
 
-> [spec:trapezia:req:password.strategy.hashing+1]
+> [spec:trapezia:req:password.strategy.hashing+2]
 > `Argon2idStrategy::generate_password_hash` MUST hash `input.as_bytes()`
 > with `PasswordHasher::hash_password`, which draws a fresh random salt from
 > the operating system's random number generator, using an Argon2id
 > instance keyed by the configured pepper via `Argon2::new_with_secret`,
-> and return the PHC string wrapped in `Secret<String>`.
+> and return the PHC string wrapped in `SecretString`.
 >
 > `Argon2idStrategy::verify_password` MUST parse `hash` with
 > `PasswordHash::new` (mapping parse failures to `Error::Strategy`) and

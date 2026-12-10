@@ -4,13 +4,13 @@ This document specifies the `github` module (`src/github/`), enabled by the `git
 
 ## Configuration and Transport
 
-> [spec:trapezia:def:github.config]
+> [spec:trapezia:def:github.config+1]
 > Under the `github` Cargo feature, the `github` module defines:
-> - `GitHubConfig`: the OAuth `client_id`, a `secrecy::Secret<String>` `client_secret`, the `redirect_uri`, the requested `scopes`, `flow_ttl` (default 10 minutes), and `endpoints`.
+> - `GitHubConfig`: the OAuth `client_id`, a `secrecy::SecretString` `client_secret`, the `redirect_uri`, the requested `scopes`, `flow_ttl` (default 10 minutes), and `endpoints`.
 > - `GitHubEndpoints`: the `web` base URL (default `https://github.com/`) and the `api` base URL (default `https://api.github.com/`).
 > - `GitHubUserId`: a newtype over a positive `i64`.
 > - `GitHubUser`: `id`, `login`, and optional `name`.
-> - `AccessToken`: a GitHub token held as a `Secret<String>` and exposed only through `expose_secret()`.
+> - `AccessToken`: a GitHub token held as a `SecretString` and exposed only through `expose_secret()`.
 > - `Error`: the module error enum.
 
 > [spec:trapezia:req:github.config.validation]
@@ -101,10 +101,10 @@ This document specifies the `github` module (`src/github/`), enabled by the `git
 
 ## GitHub App Lookups
 
-> [spec:trapezia:def:github.app]
+> [spec:trapezia:def:github.app+1]
 > `GitHubApp<C = SystemClock>` acts as one installation of a GitHub App. `GitHubAppConfig` carries:
 > - the app's `client_id`, used as the JWT issuer;
-> - the app's RSA private key as PEM (PKCS#1 or PKCS#8), held as a `Secret<String>`;
+> - the app's RSA private key as PEM (PKCS#1 or PKCS#8), held as a `SecretString`;
 > - the `installation_id`;
 > - `endpoints`.
 >

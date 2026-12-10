@@ -14,7 +14,7 @@ use std::{fmt, time::Duration as StdDuration};
 use chrono::Duration;
 pub use reqwest::Url;
 use reqwest::{header, Method, RequestBuilder, StatusCode};
-use secrecy::{ExposeSecret, Secret};
+use secrecy::{ExposeSecret, SecretString};
 use serde::{de::DeserializeOwned, Deserialize, Deserializer, Serialize};
 
 pub use crate::postgres::rustls::RootCertStore;
@@ -36,7 +36,7 @@ const MIN_FLOW_TTL_SECONDS: i64 = 60;
 const MAX_FLOW_TTL_SECONDS: i64 = 900;
 
 /// Base URLs of the GitHub instance to talk to. Both must end in `/`.
-// [spec:trapezia:def:github.config]
+// [spec:trapezia:def:github.config+1]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GitHubEndpoints {
     pub web: Url,
@@ -52,10 +52,10 @@ impl Default for GitHubEndpoints {
     }
 }
 
-// [spec:trapezia:def:github.config]
+// [spec:trapezia:def:github.config+1]
 pub struct GitHubConfig {
     pub client_id: String,
-    pub client_secret: Secret<String>,
+    pub client_secret: SecretString,
     pub redirect_uri: Url,
     pub scopes: Vec<String>,
     pub flow_ttl: Duration,
@@ -65,7 +65,7 @@ pub struct GitHubConfig {
 impl GitHubConfig {
     pub fn new(
         client_id: impl Into<String>,
-        client_secret: Secret<String>,
+        client_secret: SecretString,
         redirect_uri: Url,
     ) -> Self {
         Self {
@@ -166,7 +166,7 @@ pub(crate) fn is_valid_name_segment(value: &str) -> bool {
 }
 
 /// GitHub's numeric account id. Unlike a login, it never changes and is never reused.
-// [spec:trapezia:def:github.config]
+// [spec:trapezia:def:github.config+1]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 #[serde(transparent)]
 pub struct GitHubUserId(i64);
@@ -194,7 +194,7 @@ impl<'de> Deserialize<'de> for GitHubUserId {
     }
 }
 
-// [spec:trapezia:def:github.config]
+// [spec:trapezia:def:github.config+1]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "RawGitHubUser")]
 pub struct GitHubUser {
@@ -226,8 +226,8 @@ impl TryFrom<RawGitHubUser> for GitHubUser {
     }
 }
 
-// [spec:trapezia:def:github.config]
-pub struct AccessToken(Secret<String>);
+// [spec:trapezia:def:github.config+1]
+pub struct AccessToken(SecretString);
 
 impl AccessToken {
     pub fn expose_secret(&self) -> &str {
@@ -242,7 +242,7 @@ impl fmt::Debug for AccessToken {
     }
 }
 
-// [spec:trapezia:def:github.config]
+// [spec:trapezia:def:github.config+1]
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("invalid GitHub configuration: {0}")]
@@ -377,7 +377,7 @@ mod tests {
     fn config() -> GitHubConfig {
         GitHubConfig::new(
             "Iv23liExample",
-            Secret::new("shh".to_string()),
+            SecretString::from("shh".to_string()),
             Url::parse("https://app.example/auth/github/callback").unwrap(),
         )
     }
@@ -400,7 +400,7 @@ mod tests {
             ));
         }
         let mut cfg = config();
-        cfg.client_secret = Secret::new(String::new());
+        cfg.client_secret = SecretString::from(String::new());
         assert!(matches!(
             cfg.validate(),
             Err(Error::InvalidConfiguration("client_secret"))
@@ -467,12 +467,12 @@ mod tests {
         let rendered = format!("{:?}", config());
         assert!(rendered.contains("[REDACTED]"));
         assert!(!rendered.contains("shh"));
-        let token = AccessToken(Secret::new("gho_secret".to_string()));
+        let token = AccessToken(SecretString::from("gho_secret".to_string()));
         assert_eq!(format!("{token:?}"), "AccessToken([REDACTED])");
         assert_eq!(token.expose_secret(), "gho_secret");
     }
 
-    // [spec:trapezia:def:github.config/test]
+    // [spec:trapezia:def:github.config+1/test]
     #[test]
     fn users_require_positive_ids_and_safe_logins() {
         let user: GitHubUser =
@@ -483,7 +483,7 @@ mod tests {
         assert!(serde_json::from_str::<GitHubUser>(r#"{"id": 1, "login": ".."}"#).is_err());
     }
 
-    // [spec:trapezia:def:github.config/test]
+    // [spec:trapezia:def:github.config+1/test]
     #[test]
     fn defaults_point_at_github_com() {
         let cfg = config();

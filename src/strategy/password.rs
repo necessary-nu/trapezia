@@ -1,22 +1,22 @@
 use argon2::{Argon2, Params, PasswordHash, PasswordHasher, PasswordVerifier};
-use secrecy::{ExposeSecret, Secret};
+use secrecy::{ExposeSecret, SecretSlice, SecretString};
 
 // [spec:trapezia:req:password.strategy.input-bounds]
 const MAX_PASSWORD_BYTES: usize = 1_024;
 
-// [spec:trapezia:def:password.strategy]
+// [spec:trapezia:def:password.strategy+1]
 pub trait Strategy: Send + Sync {
-    fn generate_password_hash(&self, input: &str) -> Result<Secret<String>, Error>;
+    fn generate_password_hash(&self, input: &str) -> Result<SecretString, Error>;
     fn verify_password(&self, hash: &str, input: &str) -> Result<bool, Error>;
 }
 
-// [spec:trapezia:def:password.strategy]
+// [spec:trapezia:def:password.strategy+1]
 pub struct Argon2idStrategy {
     /// Goes with a salt. A shared salt that is mixed into all password hashing to ensure that if
     /// the database is leaked, without this extra piece, brute forcing is going to be
     /// effectively impossible.
     ///
-    pepper: Secret<Vec<u8>>,
+    pepper: SecretSlice<u8>,
 
     /// Memory to use in mebibytes. Minimum is 19 MiB.
     memory_mib: u32,
@@ -31,7 +31,7 @@ pub struct Argon2idStrategy {
 impl Clone for Argon2idStrategy {
     fn clone(&self) -> Self {
         Self {
-            pepper: Secret::new(self.pepper.expose_secret().clone()),
+            pepper: SecretSlice::from(self.pepper.expose_secret().to_vec()),
             memory_mib: self.memory_mib,
             iteration_count: self.iteration_count,
             parallelism_degree: self.parallelism_degree,
@@ -51,7 +51,7 @@ impl std::fmt::Debug for Argon2idStrategy {
     }
 }
 
-// [spec:trapezia:def:password.strategy]
+// [spec:trapezia:def:password.strategy+1]
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("Provided pepper is too weak. Minimum size: 32 bytes")]
@@ -105,7 +105,7 @@ impl Argon2idStrategy {
         }
 
         Ok(Self {
-            pepper: Secret::new(pepper),
+            pepper: SecretSlice::from(pepper),
             memory_mib,
             iteration_count,
             parallelism_degree,
@@ -115,7 +115,7 @@ impl Argon2idStrategy {
 
 impl Argon2idStrategy {
     // [spec:trapezia:req:password.strategy.parameters]
-    // [spec:trapezia:req:password.strategy.hashing+1]
+    // [spec:trapezia:req:password.strategy.hashing+2]
     fn argon2_instance(&self) -> Result<Argon2<'_>, Error> {
         let memory_kib = self
             .memory_mib
@@ -140,7 +140,7 @@ impl Argon2idStrategy {
 }
 
 pub mod argon2id {
-    // [spec:trapezia:def:password.strategy]
+    // [spec:trapezia:def:password.strategy+1]
     #[derive(Debug, thiserror::Error)]
     pub enum Error {
         #[error("Error handling argon2id hashing.")]
@@ -150,8 +150,8 @@ pub mod argon2id {
 
 impl Strategy for Argon2idStrategy {
     // [spec:trapezia:req:password.strategy.input-bounds]
-    // [spec:trapezia:req:password.strategy.hashing+1]
-    fn generate_password_hash(&self, input: &str) -> Result<Secret<String>, Error> {
+    // [spec:trapezia:req:password.strategy.hashing+2]
+    fn generate_password_hash(&self, input: &str) -> Result<SecretString, Error> {
         if input.len() > MAX_PASSWORD_BYTES {
             return Err(Error::PasswordTooLong);
         }
@@ -166,11 +166,11 @@ impl Strategy for Argon2idStrategy {
             .map_err(|e| Error::Strategy(Box::new(e)))?
             .to_string();
 
-        Ok(Secret::new(result))
+        Ok(SecretString::from(result))
     }
 
     // [spec:trapezia:req:password.strategy.input-bounds]
-    // [spec:trapezia:req:password.strategy.hashing+1]
+    // [spec:trapezia:req:password.strategy.hashing+2]
     fn verify_password(&self, hash: &str, input: &str) -> Result<bool, Error> {
         if input.len() > MAX_PASSWORD_BYTES {
             return Err(Error::PasswordTooLong);
@@ -194,8 +194,8 @@ mod tests {
 
     use super::{Argon2idStrategy, Strategy};
 
-    // [spec:trapezia:def:password.strategy/test]
-    // [spec:trapezia:req:password.strategy.hashing+1/test]
+    // [spec:trapezia:def:password.strategy+1/test]
+    // [spec:trapezia:req:password.strategy.hashing+2/test]
     #[test]
     fn generate_password() {
         let strat =
@@ -253,7 +253,7 @@ mod tests {
     /// Produced by trapezia 0.5 with argon2 0.5, so stored hashes keep verifying across upgrades.
     const ARGON2_05_HASH: &str = "$argon2id$v=19$m=19456,t=2,p=1$lYPaGRKqOaf3NuGYJ4ZxCA$nazDQ12R8BKlST89Q/zf/q+8iD2u09f9ImVn9lvBo5Y";
 
-    // [spec:trapezia:req:password.strategy.hashing+1/test]
+    // [spec:trapezia:req:password.strategy.hashing+2/test]
     #[test]
     fn verifies_hashes_from_earlier_argon2_releases() {
         let strategy =

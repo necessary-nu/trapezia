@@ -2,7 +2,7 @@
 
 use async_trait::async_trait;
 use pgorm::{Connection, ConnectionMut, DatabasePool, DatabaseTransaction, Transact};
-use secrecy::{ExposeSecret, Secret};
+use secrecy::{ExposeSecret, SecretString};
 
 use crate::{
     postgres::{map_tx_error, quote_identifier},
@@ -10,14 +10,14 @@ use crate::{
     user::UserId,
 };
 
-// [spec:trapezia:def:password.store]
+// [spec:trapezia:def:password.store+1]
 #[derive(Debug)]
 pub struct PasswordCredential {
     pub user_id: UserId,
-    password_hash: Secret<String>,
+    password_hash: SecretString,
 }
 
-// [spec:trapezia:def:password.store]
+// [spec:trapezia:def:password.store+1]
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("invalid password")]
@@ -34,7 +34,7 @@ impl From<pgorm::PostgresError> for Error {
     }
 }
 
-// [spec:trapezia:def:password.store]
+// [spec:trapezia:def:password.store+1]
 #[async_trait]
 pub trait PasswordStore: Send + Sync {
     type Error: std::error::Error + Send + Sync + 'static;
@@ -45,7 +45,7 @@ pub trait PasswordStore: Send + Sync {
     async fn remove_password(&self, user_id: UserId) -> Result<bool, Self::Error>;
 }
 
-// [spec:trapezia:def:password.store]
+// [spec:trapezia:def:password.store+1]
 #[async_trait]
 pub trait PasswordStoreTransactional<'a>: PasswordStore {
     type Tx: 'a;
@@ -58,7 +58,7 @@ pub trait PasswordStoreTransactional<'a>: PasswordStore {
     ) -> Result<(), Self::Error>;
 }
 
-// [spec:trapezia:def:password.store]
+// [spec:trapezia:def:password.store+1]
 pub struct PgPasswords<S: Strategy> {
     pool: DatabasePool,
     table_name: String,
@@ -75,7 +75,7 @@ impl<S: Strategy> PgPasswords<S> {
         }
     }
 
-    // [spec:trapezia:req:password.store.verify+1]
+    // [spec:trapezia:req:password.store.verify+2]
     async fn credential(
         &self,
         conn: &impl ConnectionMut,
@@ -90,7 +90,7 @@ impl<S: Strategy> PgPasswords<S> {
         };
         Ok(Some(PasswordCredential {
             user_id: UserId::new(row.try_get(0)?),
-            password_hash: Secret::new(row.try_get(1)?),
+            password_hash: SecretString::from(row.try_get::<_, String>(1)?),
         }))
     }
 
@@ -142,7 +142,7 @@ impl<S: Strategy> PasswordStore for PgPasswords<S> {
         Ok(row.try_get(0)?)
     }
 
-    // [spec:trapezia:req:password.store.verify+1]
+    // [spec:trapezia:req:password.store.verify+2]
     async fn verify_password(&self, user_id: UserId, password: &str) -> Result<(), Self::Error> {
         let conn = self.pool.get().await?;
         let Some(credential) = self.credential(&conn, user_id).await? else {

@@ -1,6 +1,6 @@
 schema_version 7
 
-last_sync_at 2026-12-10T08:59:31.156731Z
+last_sync_at 2026-12-10T09:05:33.254998Z
 
 rule_versions (
     {id appauth.policy, version 0}
@@ -12,20 +12,20 @@ rule_versions (
     {id appauth.postgres, version 1}
     {id appauth.postgres.manager-writes, version 0}
     {id appauth.postgres.verifier-lookup, version 0}
-    {id appauth.token, version 0}
+    {id appauth.token, version 1}
     {id appauth.token.active-state, version 0}
     {id appauth.token.bounded-parse, version 0}
     {id appauth.token.digest-verify, version 0}
-    {id appauth.token.secret-redaction, version 0}
+    {id appauth.token.secret-redaction, version 1}
     {id appauth.token.wire-format, version 1}
     {id bankid.strategy, version 1}
     {id bankid.strategy.lifecycle, version 1}
     {id bankid.strategy.qr-code, version 1}
-    {id github.app, version 0}
+    {id github.app, version 1}
     {id github.app.installation-token, version 0}
     {id github.app.jwt, version 0}
     {id github.app.lookups, version 1}
-    {id github.config, version 0}
+    {id github.config, version 1}
     {id github.config.validation, version 0}
     {id github.device-flow, version 0}
     {id github.identity, version 0}
@@ -44,7 +44,7 @@ rule_versions (
     {id magic-link.strategy.hmac-storage, version 0}
     {id magic-link.strategy.key-and-redaction, version 0}
     {id passkey.ceremony, version 0}
-    {id passkey.ceremony.artifacts, version 0}
+    {id passkey.ceremony.artifacts, version 1}
     {id passkey.ceremony.authentication, version 0}
     {id passkey.ceremony.config, version 0}
     {id passkey.ceremony.inputs, version 0}
@@ -59,11 +59,11 @@ rule_versions (
     {id passkey.store.records, version 0}
     {id passkey.store.redaction, version 0}
     {id passkey.store.revocation, version 0}
-    {id password.store, version 0}
+    {id password.store, version 1}
     {id password.store.lifecycle, version 0}
-    {id password.store.verify, version 1}
-    {id password.strategy, version 0}
-    {id password.strategy.hashing, version 1}
+    {id password.store.verify, version 2}
+    {id password.strategy, version 1}
+    {id password.strategy.hashing, version 2}
     {id password.strategy.input-bounds, version 0}
     {id password.strategy.parameters, version 0}
     {id postgres.identifier, version 0}
@@ -86,7 +86,7 @@ rule_versions (
     {id username.type, version 0}
     {id username.type.case-insensitive, version 0}
     {id username.type.validation, version 0}
-    {id web.appauth, version 0}
+    {id web.appauth, version 1}
     {id web.appauth.bearer, version 0}
     {id web.appauth.middleware, version 0}
     {id web.cookie, version 0}
@@ -163,6 +163,7 @@ assertions (
     {id deps-upgrade.lockfile, kind @complete, author "brendan@necessary.nu", at 2026-12-10T08:48:10.776574Z}
     {id deps-upgrade.small, kind @complete, author "brendan@necessary.nu", at 2026-12-10T08:50:28.328724Z}
     {id deps-upgrade.rustcrypto, kind @complete, author "brendan@necessary.nu", at 2026-12-10T08:59:04.093479Z}
+    {id deps-upgrade.secrecy, kind @complete, author "brendan@necessary.nu", at 2026-12-10T09:05:42.201552Z}
 )
 
 impl_evidence (
@@ -199,11 +200,11 @@ impl_evidence (
         {id appauth.policy.input-bounds, version 0}
         {id appauth.policy.lifecycle, version 0}
         {id appauth.policy.manager, version 0}
-        {id appauth.token, version 0}
+        {id appauth.token, version 1}
         {id appauth.token.active-state, version 0}
         {id appauth.token.bounded-parse, version 0}
         {id appauth.token.digest-verify, version 0}
-        {id appauth.token.secret-redaction, version 0}
+        {id appauth.token.secret-redaction, version 1}
         {id appauth.token.wire-format, version 1}
     )}
     {id appauth.postgres, covered_rules (
@@ -240,7 +241,7 @@ impl_evidence (
         {impl_name main, rule github.app.jwt}
         {impl_name main, rule github.app.lookups}
     ), rule_versions_seen (
-        {id github.app, version 0}
+        {id github.app, version 1}
         {id github.app.installation-token, version 0}
         {id github.app.jwt, version 0}
         {id github.app.lookups, version 1}
@@ -281,7 +282,7 @@ impl_evidence (
         {impl_name main, rule github.token-verification}
         {impl_name main, rule github.transport}
     ), rule_versions_seen (
-        {id github.config, version 0}
+        {id github.config, version 1}
         {id github.config.validation, version 0}
         {id github.device-flow, version 0}
         {id github.login, version 0}
@@ -301,9 +302,9 @@ impl_evidence (
         {impl_name main, rule password.store.lifecycle}
         {impl_name main, rule password.store.verify}
     ), rule_versions_seen (
-        {id password.store, version 0}
+        {id password.store, version 1}
         {id password.store.lifecycle, version 0}
-        {id password.store.verify, version 1}
+        {id password.store.verify, version 2}
     )}
     {id identity.user, covered_rules (
         user.identity
@@ -351,7 +352,7 @@ impl_evidence (
         {impl_name main, rule passkey.ceremony.state-codec}
     ), rule_versions_seen (
         {id passkey.ceremony, version 0}
-        {id passkey.ceremony.artifacts, version 0}
+        {id passkey.ceremony.artifacts, version 1}
         {id passkey.ceremony.authentication, version 0}
         {id passkey.ceremony.config, version 0}
         {id passkey.ceremony.inputs, version 0}
@@ -479,7 +480,7 @@ impl_evidence (
     ), rule_versions_seen (
         {id magic-link.strategy, version 0}
         {id magic-link.strategy.consumption-and-lockout, version 0}
-        {id magic-link.strategy.generators-and-payload, version 0}
+        {id magic-link.strategy.generators-and-payload, version 1}
         {id magic-link.strategy.hmac-storage, version 0}
         {id magic-link.strategy.key-and-redaction, version 0}
     )}
@@ -494,8 +495,8 @@ impl_evidence (
         {impl_name main, rule password.strategy.input-bounds}
         {impl_name main, rule password.strategy.parameters}
     ), rule_versions_seen (
-        {id password.strategy, version 0}
-        {id password.strategy.hashing, version 1}
+        {id password.strategy, version 1}
+        {id password.strategy.hashing, version 2}
         {id password.strategy.input-bounds, version 0}
         {id password.strategy.parameters, version 0}
     )}
@@ -508,7 +509,7 @@ impl_evidence (
         {impl_name main, rule web.appauth.bearer}
         {impl_name main, rule web.appauth.middleware}
     ), rule_versions_seen (
-        {id web.appauth, version 0}
+        {id web.appauth, version 1}
         {id web.appauth.bearer, version 0}
         {id web.appauth.middleware, version 0}
     )}

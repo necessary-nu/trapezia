@@ -16,7 +16,7 @@ use base64::{
     Engine,
 };
 use github_support::{FakeGitHub, Reply};
-use secrecy::Secret;
+use secrecy::SecretString;
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use trapezia::github::{
@@ -30,7 +30,7 @@ const REDIRECT: &str = "https://app.example/auth/github/callback";
 fn oauth(github: &FakeGitHub) -> GitHubOAuth<MemoryLoginFlowStore> {
     let config = GitHubConfig::new(
         CLIENT_ID,
-        Secret::new(CLIENT_SECRET.to_string()),
+        SecretString::from(CLIENT_SECRET.to_string()),
         Url::parse(REDIRECT).unwrap(),
     )
     .scopes(["read:org"])
@@ -213,7 +213,7 @@ async fn device_login_maps_each_github_answer() {
     );
     assert_eq!(device.interval, Duration::from_secs(5));
     assert!(!format!("{device:?}").contains("3584d835"));
-    let code = secrecy::ExposeSecret::expose_secret(&device.device_code).clone();
+    let code = secrecy::ExposeSecret::expose_secret(&device.device_code).to_string();
 
     assert!(matches!(
         oauth.poll_device_login(&code).await.unwrap(),

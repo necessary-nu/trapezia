@@ -7,7 +7,7 @@ use std::{
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use pgorm::{Connection, DatabasePool};
-use secrecy::{ExposeSecret, Secret};
+use secrecy::{ExposeSecret, SecretString};
 use subtle::ConstantTimeEq;
 
 use super::LoginBinding;
@@ -35,7 +35,7 @@ pub trait LoginFlowStore: Send + Sync {
 pub struct NewLoginFlow {
     pub state_hash: [u8; 32],
     pub binding_hash: [u8; 32],
-    pub pkce_verifier: Secret<String>,
+    pub pkce_verifier: SecretString,
     pub context: Option<String>,
     pub created_at: DateTime<Utc>,
     pub expires_at: DateTime<Utc>,
@@ -57,7 +57,7 @@ impl fmt::Debug for NewLoginFlow {
 
 // [spec:trapezia:def:github.login.store]
 pub struct StoredLoginFlow {
-    pub pkce_verifier: Secret<String>,
+    pub pkce_verifier: SecretString,
     pub context: Option<String>,
 }
 
@@ -185,7 +185,7 @@ impl LoginFlowStore for PgLoginFlows {
             chrono_to_jiff(flow.expires_at).map_err(TimestampConversionError::into_pgorm)?;
         let state_hash = flow.state_hash.as_slice();
         let binding_hash = flow.binding_hash.as_slice();
-        let verifier = flow.pkce_verifier.expose_secret().as_str();
+        let verifier = flow.pkce_verifier.expose_secret();
         let context = flow.context.as_deref();
         let conn = self.pool.get().await?;
         let sql = format!(
@@ -226,7 +226,7 @@ impl LoginFlowStore for PgLoginFlows {
             .await?;
         row.map(|row| -> Result<StoredLoginFlow, PgLoginFlowError> {
             Ok(StoredLoginFlow {
-                pkce_verifier: Secret::new(row.try_get(0)?),
+                pkce_verifier: SecretString::from(row.try_get::<_, String>(0)?),
                 context: row.try_get(1)?,
             })
         })
@@ -251,7 +251,7 @@ mod tests {
         NewLoginFlow {
             state_hash: [state; 32],
             binding_hash: *binding.as_bytes(),
-            pkce_verifier: Secret::new("v".repeat(43)),
+            pkce_verifier: SecretString::from("v".repeat(43)),
             context: Some("/after".to_string()),
             created_at: expires_at - Duration::minutes(10),
             expires_at,
@@ -333,7 +333,7 @@ mod tests {
         assert!(!rendered.contains(&"v".repeat(43)));
         assert!(!rendered.contains("[4, 4"));
         let stored = StoredLoginFlow {
-            pkce_verifier: Secret::new("verifier-value".to_string()),
+            pkce_verifier: SecretString::from("verifier-value".to_string()),
             context: None,
         };
         assert!(!format!("{stored:?}").contains("verifier-value"));
