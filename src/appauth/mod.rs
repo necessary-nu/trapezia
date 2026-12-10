@@ -890,31 +890,38 @@ fn validate_expiry<E: std::error::Error + 'static>(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod testing {
     use std::{
         collections::HashMap,
         convert::Infallible,
         sync::{Arc, RwLock},
     };
 
-    use chrono::Duration;
-
     use super::*;
 
     #[derive(Clone, Default)]
-    struct MemoryAuthority {
-        applications: Arc<RwLock<HashMap<AppAuthId, AppAuth>>>,
-        credentials: Arc<RwLock<HashMap<CredentialId, StoredCredentialInput>>>,
+    pub(crate) struct MemoryAuthority {
+        pub(crate) applications: Arc<RwLock<HashMap<AppAuthId, AppAuth>>>,
+        pub(crate) credentials: Arc<RwLock<HashMap<CredentialId, StoredCredentialInput>>>,
+        /// Makes every lookup fail, as an unreachable store would.
+        pub(crate) unreachable: bool,
     }
+
+    #[derive(Debug, thiserror::Error)]
+    #[error("credential store is unreachable")]
+    pub(crate) struct Unreachable;
 
     impl sealed::Verifier for MemoryAuthority {}
     impl sealed::Manager for MemoryAuthority {}
 
     #[async_trait]
     impl CredentialVerifier for MemoryAuthority {
-        type Error = Infallible;
+        type Error = Unreachable;
 
         async fn find(&self, id: CredentialId) -> Result<Option<StoredCredential>, Self::Error> {
+            if self.unreachable {
+                return Err(Unreachable);
+            }
             let credentials = self.credentials.read().expect("test lock poisoned");
             let Some(stored) = credentials.get(&id) else {
                 return Ok(None);
@@ -994,6 +1001,13 @@ mod tests {
             Ok(true)
         }
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use chrono::Duration;
+
+    use super::{testing::MemoryAuthority, *};
 
     #[derive(Clone, Copy)]
     struct FixedClock(DateTime<Utc>);

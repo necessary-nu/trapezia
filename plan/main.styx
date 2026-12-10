@@ -734,6 +734,14 @@ children (
                     main ([spec:trapezia:def:web.appauth] [spec:trapezia:req:web.appauth.bearer] [spec:trapezia:req:web.appauth.middleware])
                 }
                 deps (login-spec appauth.core web.session)
+                log (
+                    {
+                        at 2026-12-10T08:20:59.63407Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+                )
             }
         )
     }

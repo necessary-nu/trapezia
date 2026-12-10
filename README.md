@@ -40,6 +40,13 @@ command-line client `SessionToken::new(session.id)`. Every cookie is `Secure`, `
 `Path=/`, and `SameSite=Lax` unless configured `Strict`; `Lax` is what lets the cookie arrive on
 the redirect back from GitHub. Protect state-changing form posts against CSRF separately.
 
+For services called by other programs, `AppAuthMiddleware` authenticates a
+`trapezia_app.v1.` bearer token against one `AccessPolicy` on every request and gives handlers
+`CurrentApp`. A bad token answers 401 (`error="invalid_token"`), a token without the policy's
+audience, tenant, or scopes answers 403 (`error="insufficient_scope"`), and an unreachable store
+answers 503. When the policy depends on the request, such as a tenant in the path, take
+`AppBearer` instead and call `Authenticator::authenticate` with the policy you build.
+
 ## Passkeys
 
 Enable the `passkey` feature for phishing-resistant WebAuthn authentication backed by the safe

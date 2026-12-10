@@ -490,6 +490,19 @@ impl_evidence (
         {id password.strategy.input-bounds, version 0}
         {id password.strategy.parameters, version 0}
     )}
+    {id web.appauth, covered_rules (
+        web.appauth
+        web.appauth.bearer
+        web.appauth.middleware
+    ), covered_claims (
+        {impl_name main, rule web.appauth}
+        {impl_name main, rule web.appauth.bearer}
+        {impl_name main, rule web.appauth.middleware}
+    ), rule_versions_seen (
+        {id web.appauth, version 0}
+        {id web.appauth.bearer, version 0}
+        {id web.appauth.middleware, version 0}
+    )}
     {id web.session, covered_rules (
         web.cookie
         web.cookie.attributes

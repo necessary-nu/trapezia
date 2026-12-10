@@ -3,5 +3,6 @@
 //!
 //! [`SessionBackend`]: crate::session::SessionBackend
 
+pub mod appauth;
 pub mod cookie;
 pub mod session;
