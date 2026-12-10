@@ -857,6 +857,22 @@ children (
                 id deps-upgrade.reqwest
                 title "Upgrade reqwest to 0.13 and pin the bankid-rs revision that uses it"
                 deps (deps-upgrade.redis)
+                sealed true
+                log (
+                    {
+                        at 2026-12-10T09:12:08.746812Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-10T09:42:52.334288Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
             }
         )
     }
