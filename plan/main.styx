@@ -769,6 +769,22 @@ children (
                 id deps-upgrade.small
                 title "Unpin webauthn-rs to 0.6 and upgrade thiserror to 2 and base64 to 0.23"
                 deps (deps-upgrade.lockfile)
+                sealed true
+                log (
+                    {
+                        at 2026-12-10T08:48:25.633093Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-10T08:50:28.328724Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
             }
 
             {

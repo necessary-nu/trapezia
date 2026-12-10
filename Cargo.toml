@@ -11,7 +11,7 @@ argon2 = { version = "0.5.3", features = ["std"] }
 async-trait = "0.1.92"
 aws-lc-rs = { version = "1.19.0", default-features = false, features = ["aws-lc-sys", "alloc"], optional = true }
 bankid = { version = "0.4.0", git = "https://github.com/necessary-nu/bankid-rs", rev = "2632e30230e841d123ead077d1127a82d08a6387", optional = true }
-base64 = "0.22.1"
+base64 = "0.23.1"
 chrono = { version = "0.4.45", features = ["serde"] }
 deadpool-redis = { version = "0.14.0", optional = true }
 hmac = { version = "0.12.1", features = ["std"] }
@@ -29,11 +29,11 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 sha2 = "0.10.9"
 subtle = "2.6.1"
-thiserror = "1.0.69"
+thiserror = "2.0.21"
 tracing = "0.1.44"
 uuid = { version = "1.29.0", features = ["serde", "v4"] }
 validator = "0.21.0"
-webauthn-rs = { version = "=0.6.2", default-features = false, features = ["danger-allow-state-serialisation"], optional = true }
+webauthn-rs = { version = "0.6.3", default-features = false, features = ["danger-allow-state-serialisation"], optional = true }
 webpki-roots = { version = "1.0", default-features = false }
 
 [dev-dependencies]
@@ -43,7 +43,7 @@ hyper-util = { version = "0.1.19", features = ["tokio"] }
 rcgen = { version = "0.14.5", default-features = false, features = ["aws_lc_rs", "pem"] }
 tokio = { version = "1.54.1", features = ["macros", "net", "rt-multi-thread", "time"] }
 tokio-rustls = { version = "0.26.4", default-features = false, features = ["aws-lc-rs", "tls12"] }
-webauthn-authenticator-rs = { version = "=0.6.2", features = ["softpasskey"] }
+webauthn-authenticator-rs = { version = "0.6.3", features = ["softpasskey"] }
 
 [features]
 default = []

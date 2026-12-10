@@ -161,6 +161,7 @@ assertions (
     {id pgorm.pin-f1f72311, kind @complete, author "brendan@necessary.nu", at 2026-12-06T22:05:54.084685Z}
     {id login-spec, kind @complete, author "brendan@necessary.nu", at 2026-12-10T07:54:18.926408Z}
     {id deps-upgrade.lockfile, kind @complete, author "brendan@necessary.nu", at 2026-12-10T08:48:10.776574Z}
+    {id deps-upgrade.small, kind @complete, author "brendan@necessary.nu", at 2026-12-10T08:50:28.328724Z}
 )
 
 impl_evidence (
