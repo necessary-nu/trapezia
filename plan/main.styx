@@ -835,6 +835,22 @@ children (
                 id deps-upgrade.redis
                 title "Upgrade redis to 1.x and deadpool-redis to 0.23"
                 deps (deps-upgrade.secrecy)
+                sealed true
+                log (
+                    {
+                        at 2026-12-10T09:06:55.303191Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-10T09:10:24.184957Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
             }
 
             {

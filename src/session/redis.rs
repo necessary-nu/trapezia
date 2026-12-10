@@ -98,7 +98,7 @@ impl From<i64> for Ttl {
 
 // [spec:trapezia:def:session.redis]
 impl FromRedisValue for Ttl {
-    fn from_redis_value(v: &redis::Value) -> redis::RedisResult<Self> {
+    fn from_redis_value(v: redis::Value) -> Result<Self, redis::ParsingError> {
         i64::from_redis_value(v).map(Ttl::from)
     }
 }
@@ -130,7 +130,7 @@ where
             .arg(serde_json::to_string(&session.data)?)
             .arg("EXAT")
             .arg(expires_at.timestamp())
-            .query_async::<_, ()>(&mut conn)
+            .query_async::<()>(&mut conn)
             .await?;
         Ok(session)
     }
@@ -203,7 +203,7 @@ where
         let mut conn = self.pool.get().await?;
         redis::cmd("DEL")
             .arg(format!("{PREFIX}/session/{}", session))
-            .query_async::<_, ()>(&mut conn)
+            .query_async::<()>(&mut conn)
             .await?;
         Ok(())
     }

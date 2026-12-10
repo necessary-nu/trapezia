@@ -297,7 +297,7 @@ where
             })?)
             .arg("EXAT")
             .arg(expires_at.timestamp())
-            .query_async::<_, ()>(&mut conn)
+            .query_async::<()>(&mut conn)
             .await?;
 
         Ok(())
@@ -357,7 +357,7 @@ where
             .key(&id_token_key)
             .key(attempts_key)
             .arg(MAX_FAILED_ATTEMPTS)
-            .invoke_async::<_, u64>(&mut conn)
+            .invoke_async::<u64>(&mut conn)
             .await?;
             return Ok(None);
         }

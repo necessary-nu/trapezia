@@ -6,14 +6,20 @@ repository_root="$(cd -- "${script_dir}/.." && pwd)"
 cd "$repository_root"
 
 postgres_image="${TRAPEZIA_POSTGRES_IMAGE:-postgres:19}"
+redis_image="${TRAPEZIA_REDIS_IMAGE:-redis:8}"
 container_name="trapezia-postgres-test-${PPID}-$$-${RANDOM}"
+redis_container_name="trapezia-redis-test-${PPID}-$$-${RANDOM}"
 container_started=false
+redis_started=false
 
 cleanup() {
   local exit_status=$?
   trap - EXIT INT TERM
   if [[ "$container_started" == true ]]; then
     docker rm --force "$container_name" >/dev/null 2>&1 || true
+  fi
+  if [[ "$redis_started" == true ]]; then
+    docker rm --force "$redis_container_name" >/dev/null 2>&1 || true
   fi
   exit "$exit_status"
 }
@@ -51,6 +57,30 @@ database_port="$(docker inspect \
   --format '{{(index (index .NetworkSettings.Ports "5432/tcp") 0).HostPort}}' \
   "$container_name")"
 database_url="postgresql://postgres:postgres@127.0.0.1:${database_port}/postgres"
+
+echo "Starting isolated Redis test container from ${redis_image}"
+docker run --detach --rm \
+  --name "$redis_container_name" \
+  --publish 127.0.0.1::6379 \
+  "$redis_image" >/dev/null
+redis_started=true
+
+for attempt in {1..60}; do
+  if [[ "$(docker exec "$redis_container_name" redis-cli ping 2>/dev/null)" == PONG ]]; then
+    break
+  fi
+  if [[ "$attempt" == 60 ]]; then
+    echo "Redis did not become ready" >&2
+    docker logs "$redis_container_name" >&2
+    exit 1
+  fi
+  sleep 1
+done
+
+redis_port="$(docker inspect \
+  --format '{{(index (index .NetworkSettings.Ports "6379/tcp") 0).HostPort}}' \
+  "$redis_container_name")"
+redis_url="redis://127.0.0.1:${redis_port}"
 
 postgres_psql() {
   docker exec --interactive "$container_name" \
@@ -108,6 +138,10 @@ echo "Running PostgreSQL passkey contracts"
 TEST_DATABASE_URL="$database_url" \
   cargo test --locked --features passkey --test passkey_postgres -- --ignored
 
+echo "Running Redis session, magic-link, and BankID order contracts"
+TEST_REDIS_URL="$redis_url" \
+  cargo test --locked --features redis,bankid --test redis_contracts -- --ignored
+
 echo "Running PostgreSQL password contracts"
 TEST_DATABASE_URL="$database_url" \
   cargo test --locked --test password_postgres -- --ignored
@@ -144,4 +178,4 @@ bash scripts/test_appauth_migration.sh
 echo "Running fail-closed session migration contract"
 bash scripts/test_sessions_v5_migration.sh
 
-echo "All Docker-backed PostgreSQL tests passed"
+echo "All Docker-backed PostgreSQL and Redis tests passed"

@@ -191,17 +191,18 @@ schema are versioned as 0.4; the digest-keyed sessions table as 0.5.
 
 ## Testing
 
-Run the complete PostgreSQL contract suite with:
+Run the complete PostgreSQL and Redis contract suite with:
 
 ```console
 bash scripts/test_postgres_docker.sh
 ```
 
-The runner requires Docker but does not require PostgreSQL client tools on the host. It starts an
-isolated PostgreSQL 19 container on a random loopback port, applies the production schemas and
-least-privilege roles, runs the application-auth and passkey integration tests, exercises both
-database migrations, and removes the container on success or failure. Set
-`TRAPEZIA_POSTGRES_IMAGE` to test against another PostgreSQL image.
+The runner requires Docker but no PostgreSQL or Redis client tools on the host. It starts isolated
+PostgreSQL 19 and Redis 8 containers on random loopback ports, applies the production schemas and
+least-privilege roles, runs every store's contract tests (application credentials, passkeys,
+passwords, sessions, GitHub login, and the Redis session, magic-link, and BankID order stores),
+exercises the database migrations, and removes both containers on success or failure. Set
+`TRAPEZIA_POSTGRES_IMAGE` or `TRAPEZIA_REDIS_IMAGE` to test against other images.
 
 ## License
 

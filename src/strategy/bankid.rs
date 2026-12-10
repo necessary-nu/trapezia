@@ -200,7 +200,7 @@ where
             .arg(serde_json::to_string(&payload)?)
             .arg("EXAT")
             .arg(expires_at.timestamp())
-            .query_async::<_, ()>(&mut conn)
+            .query_async::<()>(&mut conn)
             .await?;
         Ok(())
     }
@@ -222,7 +222,7 @@ where
         let mut conn = self.pool.get().await?;
         redis::cmd("DEL")
             .arg(format!("{}/bankid/{order_ref}", crate::PREFIX))
-            .query_async::<_, ()>(&mut conn)
+            .query_async::<()>(&mut conn)
             .await?;
         Ok(())
     }
