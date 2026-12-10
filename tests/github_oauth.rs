@@ -56,7 +56,7 @@ fn user_endpoint(request: &github_support::Request, token: &str) -> Option<Reply
 }
 
 // [spec:trapezia:req:github.login.finish/test]
-// [spec:trapezia:req:github.login.secrets/test]
+// [spec:trapezia:req:github.login.secrets+1/test]
 // [spec:trapezia:req:github.transport/test]
 #[tokio::test]
 async fn browser_login_exchanges_code_with_pkce_verifier() {

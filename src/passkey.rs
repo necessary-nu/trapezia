@@ -14,7 +14,7 @@ use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use chrono::{DateTime, Duration, Utc};
 use pgorm::{Connection, DatabasePool, Row, Transact};
-use rand::{rngs::OsRng, RngCore};
+use rand::{rand_core::UnwrapErr, rngs::SysRng, Rng};
 use secrecy::{ExposeSecret, Secret};
 use serde::{de::DeserializeOwned, Serialize};
 use sha2::{Digest, Sha256};
@@ -90,7 +90,7 @@ impl CeremonyBinding {
     }
 }
 
-// [spec:trapezia:req:passkey.ceremony.secrets]
+// [spec:trapezia:req:passkey.ceremony.secrets+1]
 impl fmt::Debug for CeremonyBinding {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("CeremonyBinding([REDACTED])")
@@ -98,7 +98,7 @@ impl fmt::Debug for CeremonyBinding {
 }
 
 // [spec:trapezia:def:passkey.ceremony.artifacts]
-// [spec:trapezia:req:passkey.ceremony.secrets]
+// [spec:trapezia:req:passkey.ceremony.secrets+1]
 #[derive(Debug)]
 pub struct CeremonyToken(Secret<String>);
 
@@ -262,7 +262,7 @@ pub struct RegistrationStart {
     pub expires_at: DateTime<Utc>,
 }
 
-// [spec:trapezia:req:passkey.ceremony.secrets]
+// [spec:trapezia:req:passkey.ceremony.secrets+1]
 impl fmt::Debug for RegistrationStart {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
@@ -281,7 +281,7 @@ pub struct AuthenticationStart {
     pub expires_at: DateTime<Utc>,
 }
 
-// [spec:trapezia:req:passkey.ceremony.secrets]
+// [spec:trapezia:req:passkey.ceremony.secrets+1]
 impl fmt::Debug for AuthenticationStart {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
@@ -927,7 +927,7 @@ where
         }
     }
 
-    // [spec:trapezia:req:passkey.ceremony.secrets]
+    // [spec:trapezia:req:passkey.ceremony.secrets+1]
     async fn store_ceremony<S: Serialize>(
         &self,
         kind: CeremonyKind,
@@ -938,7 +938,7 @@ where
         expires_at: DateTime<Utc>,
     ) -> Result<CeremonyToken, Error> {
         let mut raw_token = [0_u8; TOKEN_BYTES];
-        OsRng.fill_bytes(&mut raw_token);
+        UnwrapErr(SysRng).fill_bytes(&mut raw_token);
         let token = URL_SAFE_NO_PAD.encode(raw_token);
         let token_hash = Sha256::digest(raw_token).into();
         let state = encode_state(state)?;
@@ -1548,7 +1548,7 @@ mod tests {
     }
 
     // [spec:trapezia:syn:passkey.ceremony.inputs/test]
-    // [spec:trapezia:req:passkey.ceremony.secrets/test]
+    // [spec:trapezia:req:passkey.ceremony.secrets+1/test]
     // [spec:trapezia:req:pqc.hash-agility/test]
     #[test]
     fn bindings_and_tokens_are_redacted_and_bounded() {
@@ -1558,7 +1558,7 @@ mod tests {
         assert_eq!(format!("{binding:?}"), "CeremonyBinding([REDACTED])");
 
         let mut token = [0_u8; TOKEN_BYTES];
-        OsRng.fill_bytes(&mut token);
+        UnwrapErr(SysRng).fill_bytes(&mut token);
         let encoded = URL_SAFE_NO_PAD.encode(token);
         assert!(token_hash(&encoded).is_some());
         assert!(token_hash("not-a-token").is_none());
@@ -1632,6 +1632,7 @@ mod tests {
     }
 
     // [spec:trapezia:req:passkey.store.ceremony-single-use/test]
+    // [spec:trapezia:req:passkey.ceremony.state-codec/test]
     #[tokio::test]
     async fn ceremonies_are_bound_expiring_and_single_use() {
         let store = MemoryCeremonyStore::default();
@@ -1693,18 +1694,46 @@ mod tests {
             .await
             .unwrap()
             .is_none());
+
+        let ceremony = |state_format: i16, state: Vec<u8>| StoredCeremony {
+            user_id: UserId::new(uuid::Uuid::new_v4()),
+            state_format,
+            state,
+        };
+        assert!(
+            decode_state::<serde_json::Value>(&ceremony(SERIALIZATION_FORMAT, b"{}".to_vec()))
+                .is_ok()
+        );
+        for record in [
+            ceremony(SERIALIZATION_FORMAT + 1, b"{}".to_vec()),
+            ceremony(SERIALIZATION_FORMAT, vec![b' '; MAX_STATE_BYTES + 1]),
+            ceremony(SERIALIZATION_FORMAT, b"{not json".to_vec()),
+        ] {
+            assert!(matches!(
+                decode_state::<serde_json::Value>(&record),
+                Err(Error::InvalidState)
+            ));
+        }
+        assert!(matches!(
+            encode_state(&"x".repeat(MAX_STATE_BYTES)),
+            Err(Error::InvalidState)
+        ));
     }
 
-    // [spec:trapezia:req:passkey.ceremony.secrets/test]
+    // [spec:trapezia:req:passkey.ceremony.secrets+1/test]
     // [spec:trapezia:req:passkey.ceremony.registration/test]
     // [spec:trapezia:req:passkey.ceremony.authentication/test]
     // [spec:trapezia:req:passkey.store.revocation/test]
     // [spec:trapezia:req:pqc.passkey-agility/test]
+    // [spec:trapezia:def:passkey.ceremony/test]
+    // [spec:trapezia:def:passkey.ceremony.artifacts/test]
+    // [spec:trapezia:req:passkey.ceremony.state-codec/test]
     #[tokio::test]
     async fn software_passkey_completes_registration_and_authentication_once() {
         let origin = Url::parse("https://login.example.com").unwrap();
         let ceremonies = MemoryCeremonyStore::default();
         let passkeys = TestPasskeyStore::default();
+        let stored_passkeys = passkeys.clone();
         let service = PasskeyService::new(
             PasskeyConfig::new("example.com", "Example", origin.clone())
                 .algorithm_policy(AlgorithmPolicy::DisallowRsa),
@@ -1747,6 +1776,21 @@ mod tests {
             )
             .await
             .unwrap();
+
+        let stored = stored_passkeys.passkeys.lock().unwrap()[0].clone();
+        assert!(decode_passkey(&stored).is_ok());
+        let mut foreign = stored.clone();
+        foreign.credential_id = vec![0; 16];
+        let mut future_format = stored.clone();
+        future_format.credential_format = SERIALIZATION_FORMAT + 1;
+        let mut oversized = stored.clone();
+        oversized.credential = vec![b' '; MAX_STATE_BYTES + 1];
+        let mut garbled = stored;
+        garbled.credential = b"{not json".to_vec();
+        for record in [foreign, future_format, oversized, garbled] {
+            assert!(matches!(decode_passkey(&record), Err(Error::InvalidState)));
+        }
+
         assert!(matches!(
             service
                 .finish_registration(

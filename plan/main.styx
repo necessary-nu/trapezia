@@ -791,6 +791,22 @@ children (
                 id deps-upgrade.rustcrypto
                 title "Upgrade sha2, hmac, argon2, and rand together"
                 deps (deps-upgrade.small)
+                sealed true
+                log (
+                    {
+                        at 2026-12-10T08:50:41.584359Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-10T08:59:04.093479Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
             }
 
             {

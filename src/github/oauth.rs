@@ -2,7 +2,7 @@ use std::{fmt, time::Duration as StdDuration};
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use chrono::{DateTime, Duration, Utc};
-use rand::{rngs::OsRng, RngCore};
+use rand::{rngs::SysRng, TryRng};
 use reqwest::{header, Method, StatusCode};
 use secrecy::{ExposeSecret, Secret};
 use serde::Deserialize;
@@ -50,7 +50,7 @@ impl LoginBinding {
     }
 }
 
-// [spec:trapezia:req:github.login.secrets]
+// [spec:trapezia:req:github.login.secrets+1]
 impl fmt::Debug for LoginBinding {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("LoginBinding([REDACTED])")
@@ -205,7 +205,7 @@ where
         &self.flows
     }
 
-    // [spec:trapezia:req:github.login.secrets]
+    // [spec:trapezia:req:github.login.secrets+1]
     pub async fn start_login(
         &self,
         binding: &LoginBinding,
@@ -438,10 +438,10 @@ where
     }
 }
 
-// [spec:trapezia:req:github.login.secrets]
+// [spec:trapezia:req:github.login.secrets+1]
 fn random_bytes() -> Result<[u8; 32], Error> {
     let mut bytes = [0_u8; 32];
-    OsRng
+    SysRng
         .try_fill_bytes(&mut bytes)
         .map_err(|_| Error::Entropy)?;
     Ok(bytes)
@@ -506,7 +506,7 @@ mod tests {
         assert_eq!(format!("{binding:?}"), "LoginBinding([REDACTED])");
     }
 
-    // [spec:trapezia:req:github.login.secrets/test]
+    // [spec:trapezia:req:github.login.secrets+1/test]
     #[tokio::test]
     async fn start_login_stores_digests_and_sends_pkce_challenge() {
         let oauth = oauth(&["read:user"]);
@@ -547,7 +547,7 @@ mod tests {
         assert!(!start.authorize_url.as_str().contains(verifier.as_str()));
     }
 
-    // [spec:trapezia:req:github.login.secrets/test]
+    // [spec:trapezia:req:github.login.secrets+1/test]
     #[tokio::test]
     async fn start_login_omits_empty_scopes_and_bounds_context() {
         let oauth = oauth(&[]);

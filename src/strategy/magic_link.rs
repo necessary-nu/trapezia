@@ -1,10 +1,10 @@
 use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use chrono::{DateTime, Duration, Utc};
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use rand::{
-    distributions::{Distribution, Uniform},
-    RngCore,
+    distr::{Distribution, Uniform},
+    Rng,
 };
 use secrecy::{ExposeSecret, Secret};
 #[cfg(feature = "redis")]
@@ -63,7 +63,7 @@ impl<S: MagicLinkSession, G: MagicLinkGenerator> MagicLinkStrategy<S, G> {
     }
 
     // [spec:trapezia:req:magic-link.strategy.hmac-storage]
-    // [spec:trapezia:sem:magic-link.strategy.generators-and-payload]
+    // [spec:trapezia:sem:magic-link.strategy.generators-and-payload+1]
     pub async fn generate_magic_link(
         &self,
         data: &S::MagicLinkData,
@@ -80,7 +80,7 @@ impl<S: MagicLinkSession, G: MagicLinkGenerator> MagicLinkStrategy<S, G> {
     }
 
     // [spec:trapezia:req:magic-link.strategy.hmac-storage]
-    // [spec:trapezia:sem:magic-link.strategy.generators-and-payload]
+    // [spec:trapezia:sem:magic-link.strategy.generators-and-payload+1]
     pub async fn verify_magic_link(
         &self,
         identity_key: &str,
@@ -95,7 +95,7 @@ impl<S: MagicLinkSession, G: MagicLinkGenerator> MagicLinkStrategy<S, G> {
     }
 
     // [spec:trapezia:req:magic-link.strategy.hmac-storage]
-    // [spec:trapezia:sem:magic-link.strategy.generators-and-payload]
+    // [spec:trapezia:sem:magic-link.strategy.generators-and-payload+1]
     pub async fn create_session(
         &self,
         identity_key: &str,
@@ -179,11 +179,11 @@ pub trait MagicLinkGenerator {
 // [spec:trapezia:def:magic-link.strategy]
 pub struct UuidSecret;
 
-// [spec:trapezia:sem:magic-link.strategy.generators-and-payload]
+// [spec:trapezia:sem:magic-link.strategy.generators-and-payload+1]
 impl MagicLinkGenerator for UuidSecret {
     fn random(&self) -> MagicLink {
         let mut secret = [0_u8; 32];
-        rand::thread_rng().fill_bytes(&mut secret);
+        rand::rng().fill_bytes(&mut secret);
         MagicLink {
             identity_secret: Secret::new(URL_SAFE_NO_PAD.encode(secret)),
             identity_key: Uuid::new_v4().as_simple().to_string(),
@@ -194,11 +194,11 @@ impl MagicLinkGenerator for UuidSecret {
 // [spec:trapezia:def:magic-link.strategy]
 pub struct NumericSecret;
 
-// [spec:trapezia:sem:magic-link.strategy.generators-and-payload]
+// [spec:trapezia:sem:magic-link.strategy.generators-and-payload+1]
 impl MagicLinkGenerator for NumericSecret {
     fn random(&self) -> MagicLink {
-        let between = Uniform::from(0..=9);
-        let mut rng = rand::thread_rng();
+        let between = Uniform::new_inclusive(0_u8, 9).expect("0..=9 is a valid range");
+        let mut rng = rand::rng();
         let mut secret = String::with_capacity(8);
         for _ in 0..8 {
             let v = between.sample(&mut rng);
@@ -247,7 +247,7 @@ pub struct MagicLinkPayload<D> {
     data: D,
 }
 
-// [spec:trapezia:sem:magic-link.strategy.generators-and-payload]
+// [spec:trapezia:sem:magic-link.strategy.generators-and-payload+1]
 impl<D> MagicLinkPayload<D> {
     pub fn new(identity_secret_mac: String, identity_key: String, data: D) -> Self {
         Self {

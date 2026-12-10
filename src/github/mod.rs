@@ -113,7 +113,7 @@ impl GitHubConfig {
     }
 }
 
-// [spec:trapezia:req:github.login.secrets]
+// [spec:trapezia:req:github.login.secrets+1]
 impl fmt::Debug for GitHubConfig {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("GitHubConfig")
@@ -235,7 +235,7 @@ impl AccessToken {
     }
 }
 
-// [spec:trapezia:req:github.login.secrets]
+// [spec:trapezia:req:github.login.secrets+1]
 impl fmt::Debug for AccessToken {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("AccessToken([REDACTED])")
@@ -461,7 +461,7 @@ mod tests {
         }
     }
 
-    // [spec:trapezia:req:github.login.secrets/test]
+    // [spec:trapezia:req:github.login.secrets+1/test]
     #[test]
     fn debug_output_redacts_client_secret_and_tokens() {
         let rendered = format!("{:?}", config());

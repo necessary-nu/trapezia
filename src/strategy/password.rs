@@ -1,6 +1,4 @@
-use argon2::{
-    password_hash::SaltString, Argon2, Params, PasswordHash, PasswordHasher, PasswordVerifier,
-};
+use argon2::{Argon2, Params, PasswordHash, PasswordHasher, PasswordVerifier};
 use secrecy::{ExposeSecret, Secret};
 
 // [spec:trapezia:req:password.strategy.input-bounds]
@@ -117,7 +115,7 @@ impl Argon2idStrategy {
 
 impl Argon2idStrategy {
     // [spec:trapezia:req:password.strategy.parameters]
-    // [spec:trapezia:req:password.strategy.hashing]
+    // [spec:trapezia:req:password.strategy.hashing+1]
     fn argon2_instance(&self) -> Result<Argon2<'_>, Error> {
         let memory_kib = self
             .memory_mib
@@ -152,7 +150,7 @@ pub mod argon2id {
 
 impl Strategy for Argon2idStrategy {
     // [spec:trapezia:req:password.strategy.input-bounds]
-    // [spec:trapezia:req:password.strategy.hashing]
+    // [spec:trapezia:req:password.strategy.hashing+1]
     fn generate_password_hash(&self, input: &str) -> Result<Secret<String>, Error> {
         if input.len() > MAX_PASSWORD_BYTES {
             return Err(Error::PasswordTooLong);
@@ -162,10 +160,9 @@ impl Strategy for Argon2idStrategy {
         }
 
         let argon2 = self.argon2_instance()?;
-        let salt = SaltString::generate(&mut rand::thread_rng());
 
         let result = argon2
-            .hash_password(input.as_bytes(), salt.as_salt())
+            .hash_password(input.as_bytes())
             .map_err(|e| Error::Strategy(Box::new(e)))?
             .to_string();
 
@@ -173,7 +170,7 @@ impl Strategy for Argon2idStrategy {
     }
 
     // [spec:trapezia:req:password.strategy.input-bounds]
-    // [spec:trapezia:req:password.strategy.hashing]
+    // [spec:trapezia:req:password.strategy.hashing+1]
     fn verify_password(&self, hash: &str, input: &str) -> Result<bool, Error> {
         if input.len() > MAX_PASSWORD_BYTES {
             return Err(Error::PasswordTooLong);
@@ -184,7 +181,7 @@ impl Strategy for Argon2idStrategy {
         match argon2.verify_password(input.as_bytes(), &hash) {
             Ok(_) => Ok(true),
             Err(e) => match e {
-                argon2::password_hash::Error::Password => Ok(false),
+                argon2::password_hash::Error::PasswordInvalid => Ok(false),
                 _ => Err(Error::Strategy(Box::new(e))),
             },
         }
@@ -197,7 +194,8 @@ mod tests {
 
     use super::{Argon2idStrategy, Strategy};
 
-    // [spec:trapezia:req:password.strategy.hashing/test]
+    // [spec:trapezia:def:password.strategy/test]
+    // [spec:trapezia:req:password.strategy.hashing+1/test]
     #[test]
     fn generate_password() {
         let strat =
@@ -250,5 +248,21 @@ mod tests {
             strat.verify_password("not parsed", &oversized),
             Err(super::Error::PasswordTooLong)
         ));
+    }
+
+    /// Produced by trapezia 0.5 with argon2 0.5, so stored hashes keep verifying across upgrades.
+    const ARGON2_05_HASH: &str = "$argon2id$v=19$m=19456,t=2,p=1$lYPaGRKqOaf3NuGYJ4ZxCA$nazDQ12R8BKlST89Q/zf/q+8iD2u09f9ImVn9lvBo5Y";
+
+    // [spec:trapezia:req:password.strategy.hashing+1/test]
+    #[test]
+    fn verifies_hashes_from_earlier_argon2_releases() {
+        let strategy =
+            Argon2idStrategy::new(b"fixture-pepper-0123456789abcdef!".to_vec(), 19, 2, 1).unwrap();
+        assert!(strategy
+            .verify_password(ARGON2_05_HASH, "correct horse battery staple")
+            .unwrap());
+        assert!(!strategy
+            .verify_password(ARGON2_05_HASH, "incorrect horse battery staple")
+            .unwrap());
     }
 }

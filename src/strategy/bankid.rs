@@ -93,7 +93,9 @@ impl BankIdOrder {
     /// order started. BankID asks that the code is regenerated every second rather than in advance.
     // [spec:trapezia:syn:bankid.strategy.qr-code+1]
     pub fn qr_data(&self, now: DateTime<Utc>) -> Result<String, Error> {
-        use hmac::{Hmac, Mac};
+        use std::fmt::Write;
+
+        use hmac::{Hmac, KeyInit, Mac};
         use sha2::Sha256;
 
         let qr_time = now.signed_duration_since(self.start_time).num_seconds();
@@ -105,12 +107,12 @@ impl BankIdOrder {
         let mut hmac = Hmac::<Sha256>::new_from_slice(self.qr_start_secret.as_bytes())
             .expect("HMAC accepts keys of any length");
         hmac.update(qr_time.as_bytes());
-        let code = hmac.finalize().into_bytes();
+        let mut code = String::with_capacity(64);
+        for byte in hmac.finalize().into_bytes() {
+            write!(code, "{byte:02x}").expect("writing to a String");
+        }
 
-        Ok(format!(
-            "bankid.{}.{qr_time}.{code:064x}",
-            self.qr_start_token
-        ))
+        Ok(format!("bankid.{}.{qr_time}.{code}", self.qr_start_token))
     }
 }
 

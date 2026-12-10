@@ -32,8 +32,8 @@ This specification defines the phishing-resistant WebAuthn passkey ceremony engi
 > - A passkey label passed to `validate_label` is either `None` or `Some(s)` with `1 <= s.len() <= 128` UTF-8 bytes; empty or longer labels yield `Error::InvalidLabel`.
 > - Registration `username` and `display_name` values passed to `validate_account_name` are `1..=256` UTF-8 bytes; empty or longer values yield `Error::RegistrationFailed`.
 
-> [spec:trapezia:req:passkey.ceremony.secrets]
-> When starting a ceremony, `PasskeyService` MUST generate 32 random token bytes from `OsRng`, encode them with `URL_SAFE_NO_PAD` inside `CeremonyToken`, and persist only the SHA-256 digests (`token_hash` of the 32 raw token bytes and `binding_hash` from `CeremonyBinding`) to the `CeremonyStore`.
+> [spec:trapezia:req:passkey.ceremony.secrets+1]
+> When starting a ceremony, `PasskeyService` MUST generate 32 random token bytes from the operating system's random number generator (`rand::rngs::SysRng`), encode them with `URL_SAFE_NO_PAD` inside `CeremonyToken`, and persist only the SHA-256 digests (`token_hash` of the 32 raw token bytes and `binding_hash` from `CeremonyBinding`) to the `CeremonyStore`.
 > `Debug` implementations for `CeremonyBinding`, `CeremonyToken`, `RegistrationStart`, and `AuthenticationStart` MUST NOT expose raw bindings, bearer tokens, or WebAuthn challenge options (`CeremonyBinding` formats as `CeremonyBinding([REDACTED])`; `RegistrationStart` and `AuthenticationStart` format `ceremony_token` and `options` as `"[REDACTED]"`).
 
 > [spec:trapezia:req:passkey.ceremony.state-codec]

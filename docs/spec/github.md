@@ -39,8 +39,8 @@ This document specifies the `github` module (`src/github/`), enabled by the `git
 >
 > `MemoryLoginFlowStore` (error `MemoryLoginFlowError`: `Poisoned`, `Duplicate`) and `PgLoginFlows` (error `PgLoginFlowError`) implement it.
 
-> [spec:trapezia:req:github.login.secrets]
-> `GitHubOAuth::start_login(binding, context)` MUST take the OAuth `state` and the PKCE `code_verifier` each from 32 bytes of `OsRng`, encoded as unpadded URL-safe Base64. It MUST refuse a `context` longer than 2,048 bytes with `Error::InvalidContext`. It MUST store only:
+> [spec:trapezia:req:github.login.secrets+1]
+> `GitHubOAuth::start_login(binding, context)` MUST take the OAuth `state` and the PKCE `code_verifier` each from 32 bytes of the operating system's random number generator (`rand::rngs::SysRng`), encoded as unpadded URL-safe Base64. It MUST refuse a `context` longer than 2,048 bytes with `Error::InvalidContext`. It MUST store only:
 > - the SHA-256 digest of the raw state bytes;
 > - the binding digest;
 > - the verifier and `context`;

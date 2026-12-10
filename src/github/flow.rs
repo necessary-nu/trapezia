@@ -41,7 +41,7 @@ pub struct NewLoginFlow {
     pub expires_at: DateTime<Utc>,
 }
 
-// [spec:trapezia:req:github.login.secrets]
+// [spec:trapezia:req:github.login.secrets+1]
 impl fmt::Debug for NewLoginFlow {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("NewLoginFlow")
@@ -61,7 +61,7 @@ pub struct StoredLoginFlow {
     pub context: Option<String>,
 }
 
-// [spec:trapezia:req:github.login.secrets]
+// [spec:trapezia:req:github.login.secrets+1]
 impl fmt::Debug for StoredLoginFlow {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("StoredLoginFlow")
@@ -325,7 +325,7 @@ mod tests {
             .is_some());
     }
 
-    // [spec:trapezia:req:github.login.secrets/test]
+    // [spec:trapezia:req:github.login.secrets+1/test]
     #[test]
     fn flow_records_redact_secrets_in_debug_output() {
         let binding = LoginBinding::new(b"browser-binding-cookie").unwrap();

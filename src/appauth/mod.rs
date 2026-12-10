@@ -5,7 +5,10 @@ use std::collections::BTreeSet;
 use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use chrono::{DateTime, Utc};
-use rand::{rngs::OsRng, RngCore};
+use rand::{
+    rngs::{SysError, SysRng},
+    TryRng,
+};
 use secrecy::{ExposeSecret, Secret};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
@@ -23,7 +26,7 @@ pub(crate) const DIGEST_ALGORITHM_SHA256_V1: &str = "sha256-v1";
 const TOKEN_SECRET_BYTES: usize = 32;
 const TOKEN_SECRET_ENCODED_BYTES: usize = 43;
 const UUID_HYPHENATED_BYTES: usize = 36;
-// [spec:trapezia:syn:appauth.token.wire-format]
+// [spec:trapezia:syn:appauth.token.wire-format+1]
 const TOKEN_BYTES: usize = TOKEN_PREFIX.len()
     + 1
     + TOKEN_VERSION.len()
@@ -385,10 +388,10 @@ impl AppAuthToken {
         self.0.expose_secret()
     }
 
-    // [spec:trapezia:syn:appauth.token.wire-format]
-    fn generate(id: CredentialId) -> Result<(Self, Secret<[u8; TOKEN_SECRET_BYTES]>), rand::Error> {
+    // [spec:trapezia:syn:appauth.token.wire-format+1]
+    fn generate(id: CredentialId) -> Result<(Self, Secret<[u8; TOKEN_SECRET_BYTES]>), SysError> {
         let mut secret = [0_u8; TOKEN_SECRET_BYTES];
-        OsRng.try_fill_bytes(&mut secret)?;
+        SysRng.try_fill_bytes(&mut secret)?;
         let secret = Secret::new(secret);
         let encoded_secret = Secret::new(URL_SAFE_NO_PAD.encode(secret.expose_secret()));
         let token = format!(
@@ -664,7 +667,7 @@ pub enum ManagementError<E: std::error::Error + 'static> {
     ApplicationUnavailable,
 
     #[error("secure token generation failed")]
-    Entropy(#[source] rand::Error),
+    Entropy(#[source] SysError),
 }
 
 #[derive(Debug)]
@@ -1048,7 +1051,7 @@ mod tests {
     }
 
     // [spec:trapezia:def:appauth.token/test]
-    // [spec:trapezia:syn:appauth.token.wire-format/test]
+    // [spec:trapezia:syn:appauth.token.wire-format+1/test]
     // [spec:trapezia:req:appauth.token.secret-redaction/test]
     // [spec:trapezia:req:pqc.hash-agility/test]
     #[tokio::test]

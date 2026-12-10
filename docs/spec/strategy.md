@@ -36,18 +36,18 @@ This document specifies the `strategy` module (`src/strategy/mod.rs`, `src/strat
 > `Error::PasswordTooShort`, counting characters rather than UTF-8 byte
 > length.
 
-> [spec:trapezia:req:password.strategy.hashing]
-> `Argon2idStrategy::generate_password_hash` MUST generate a fresh random
-> `SaltString` using `rand::thread_rng()`, hash `input.as_bytes()` with an
-> Argon2id instance keyed by the configured pepper via
-> `Argon2::new_with_secret`, and return the PHC string wrapped in
-> `Secret<String>`.
+> [spec:trapezia:req:password.strategy.hashing+1]
+> `Argon2idStrategy::generate_password_hash` MUST hash `input.as_bytes()`
+> with `PasswordHasher::hash_password`, which draws a fresh random salt from
+> the operating system's random number generator, using an Argon2id
+> instance keyed by the configured pepper via `Argon2::new_with_secret`,
+> and return the PHC string wrapped in `Secret<String>`.
 >
 > `Argon2idStrategy::verify_password` MUST parse `hash` with
 > `PasswordHash::new` (mapping parse failures to `Error::Strategy`) and
 > verify `input.as_bytes()` with the same peppered Argon2id instance,
 > returning `Ok(true)` on match, `Ok(false)` specifically on
-> `argon2::password_hash::Error::Password`, and `Err(Error::Strategy)` on
+> `argon2::password_hash::Error::PasswordInvalid`, and `Err(Error::Strategy)` on
 > any other verification error.
 
 ## Magic-Link Strategy
@@ -102,8 +102,8 @@ This document specifies the `strategy` module (`src/strategy/mod.rs`, `src/strat
 > expired), and MUST then create and return a session via `new_session`
 > expiring at `session_expires_at`.
 
-> [spec:trapezia:sem:magic-link.strategy.generators-and-payload]
-> `UuidSecret::random` generates 32 random bytes from `rand::thread_rng()`
+> [spec:trapezia:sem:magic-link.strategy.generators-and-payload+1]
+> `UuidSecret::random` generates 32 random bytes from `rand::rng()`
 > encoded as URL-safe unpadded base64 for `identity_secret` paired with a
 > hyphenless UUIDv4 `identity_key`. `NumericSecret::random` samples 8
 > uniform decimal digits (`0..=9`) for `identity_secret` paired with a
