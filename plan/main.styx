@@ -670,6 +670,14 @@ children (
                     )
                 }
                 deps (login-spec github.oauth)
+                log (
+                    {
+                        at 2026-12-10T08:07:09.907241Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+                )
             }
         )
     }

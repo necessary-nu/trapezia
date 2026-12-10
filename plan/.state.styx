@@ -24,7 +24,7 @@ rule_versions (
     {id github.app, version 0}
     {id github.app.installation-token, version 0}
     {id github.app.jwt, version 0}
-    {id github.app.lookups, version 0}
+    {id github.app.lookups, version 1}
     {id github.config, version 0}
     {id github.config.validation, version 0}
     {id github.device-flow, version 0}
@@ -219,6 +219,22 @@ impl_evidence (
     ), rule_versions_seen (
         {id postgres.identifier, version 0}
         {id postgres.identifier.quote-escaping, version 0}
+    )}
+    {id github.app, covered_rules (
+        github.app
+        github.app.installation-token
+        github.app.jwt
+        github.app.lookups
+    ), covered_claims (
+        {impl_name main, rule github.app}
+        {impl_name main, rule github.app.installation-token}
+        {impl_name main, rule github.app.jwt}
+        {impl_name main, rule github.app.lookups}
+    ), rule_versions_seen (
+        {id github.app, version 0}
+        {id github.app.installation-token, version 0}
+        {id github.app.jwt, version 0}
+        {id github.app.lookups, version 1}
     )}
     {id github.oauth, covered_rules (
         github.config

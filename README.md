@@ -70,6 +70,15 @@ Apply `resources/postgres_github_roles.sql` and grant `trapezia_github_runtime` 
 login. It can create, read, and consume login flows, and cannot change them. Call
 `clear_expired_flows` periodically to reclaim space; expired flows are never accepted.
 
+### Organization lookups
+
+`GitHubApp` acts as one installation of a GitHub App, on the app's own credentials. Use it to
+check team membership (`team_membership`) and to resolve a GitHub user id to the account's login
+(`user`), which matters because logins can change. It signs RS256 app JWTs with the app's private
+key (PKCS#1 as GitHub issues it, or PKCS#8) through `aws-lc-rs`, and caches the installation token
+until five minutes before it expires. Only an `Active` membership counts; a `Pending` one is an
+unaccepted invitation.
+
 ## App authentication architecture
 
 Application credentials have one sealed authority: PostgreSQL. Redis is not consulted and there is
@@ -130,8 +139,9 @@ permissions, and enforces the complete cargo-deny policy. The identity/credentia
 schema are versioned as 0.4.
 
 `webauthn-rs` 0.6.2 transitively contains the RustCrypto `rsa` implementation covered by
-RUSTSEC-2023-0071. Trapezia's relying-party path uses RSA public-key signature verification only and
-performs no affected RSA private-key operation. `deny.toml` records that narrow exception so it is
+RUSTSEC-2023-0071. Trapezia's relying-party path uses that crate for RSA public-key signature
+verification only, and performs no affected RSA private-key operation with it. The RSA signing that
+`GitHubApp` does goes through `aws-lc-rs`, not the `rsa` crate. `deny.toml` records that narrow exception so it is
 visible and removable when the dependency drops `rsa` or a patched release exists.
 
 ## Testing

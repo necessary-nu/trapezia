@@ -180,7 +180,7 @@ where
     S: LoginFlowStore,
     C: Clock,
 {
-    /// Trusts `roots` instead of Mozilla's root store, for GitHub Enterprise Server behind a
+    /// Trusts `roots` in place of Mozilla's root store, for GitHub Enterprise Server behind a
     /// private CA.
     // [spec:trapezia:req:github.transport]
     pub fn with_roots(mut self, roots: RootCertStore) -> Result<Self, Error> {

@@ -116,5 +116,5 @@ This document specifies the `github` module (`src/github/`), enabled by the `git
 > [spec:trapezia:req:github.app.installation-token]
 > `GitHubApp` MUST obtain an installation token with `POST <api>app/installations/<installation_id>/access_tokens`, authenticated by an app JWT. It MUST cache the token with its `expires_at` and reuse it until five minutes before `expires_at`. After that, the next lookup MUST fetch a new token.
 
-> [spec:trapezia:req:github.app.lookups]
-> `GitHubApp::team_membership(org, team_slug, login)` MUST call `GET <api>orgs/<org>/teams/<team_slug>/memberships/<login>` with the installation token, and return `Ok(None)` on `404`. `GitHubApp::user(github_user_id)` MUST call `GET <api>user/<id>`, and return `Ok(None)` on `404`. `org`, `team_slug`, and `login` MUST each be 1 to 100 bytes of ASCII alphanumerics, `-`, `_`, or `.`, else `Error::InvalidArgument`. Each MUST be added to the URL as a single path segment.
+> [spec:trapezia:req:github.app.lookups+1]
+> `GitHubApp::team_membership(org, team_slug, login)` MUST call `GET <api>orgs/<org>/teams/<team_slug>/memberships/<login>` with the installation token, and return `Ok(None)` on `404`. `GitHubApp::user(github_user_id)` MUST call `GET <api>user/<id>`, and return `Ok(None)` on `404`. `org`, `team_slug`, and `login` MUST each be 1 to 100 bytes of ASCII alphanumerics, `-`, `_`, or `.`, and not consist only of `.`, else `Error::InvalidArgument`. Each MUST be added to the URL as a single path segment.

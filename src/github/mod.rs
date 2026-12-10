@@ -4,6 +4,7 @@
 //! obtained on their own. Browser flows keep their state on the server in a [`LoginFlowStore`];
 //! the browser carries only a random selector.
 
+mod app;
 mod flow;
 mod oauth;
 
@@ -16,6 +17,7 @@ use secrecy::{ExposeSecret, Secret};
 use serde::{de::DeserializeOwned, Deserialize, Deserializer, Serialize};
 
 pub use crate::postgres::rustls::RootCertStore;
+pub use app::{GitHubApp, GitHubAppConfig, MembershipState, TeamMembership, TeamRole};
 pub use flow::{
     LoginFlowStore, MemoryLoginFlowError, MemoryLoginFlowStore, NewLoginFlow, PgLoginFlowError,
     PgLoginFlows, StoredLoginFlow,
@@ -270,6 +272,9 @@ pub enum Error {
 
     #[error("secure random generation failed")]
     Entropy,
+
+    #[error("could not sign the GitHub App JWT")]
+    Signing,
 
     #[error("login flow store failed")]
     Store(#[source] Box<dyn std::error::Error + Send + Sync>),

@@ -5,8 +5,9 @@ all-features = true
 yanked = "deny"
 ignore = [
     # webauthn-rs uses rsa only to verify authenticator and attestation signatures. Trapezia performs
-    # no RSA private-key operation, which is the operation affected by the Marvin timing advisory.
-    # Remove this exception if webauthn-rs removes rsa or a patched rsa release becomes available.
+    # no RSA private-key operation with the rsa crate, which is the operation affected by the Marvin
+    # timing advisory; GitHub App JWT signing uses aws-lc-rs. Remove this exception if webauthn-rs
+    # removes rsa or a patched rsa release becomes available.
     "RUSTSEC-2023-0071",
     # trapezia preserves chrono::DateTime<Utc> at its public API boundary while converting to jiff 1.1
     # at the pgorm PostgreSQL boundary (see plan/decisions/postgres-driver-pgorm.md).
