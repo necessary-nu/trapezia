@@ -20,6 +20,7 @@ pgorm = { git = "https://github.com/necessary-nu/pgorm", rev = "f1f723115427604d
 pgorm-driver-rustls = { git = "https://github.com/necessary-nu/pgorm", rev = "f1f723115427604d59349be5f67d42f251e67569", default-features = false, features = ["aws-lc-rs", "webpki-roots"] }
 rand = "0.8.8"
 redis = { version = "0.24.1", default-features = false, features = ["tokio-comp", "script"], optional = true }
+reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls-manual-roots-no-provider"], optional = true }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std"] }
 secrecy = "0.8.0"
 serde = { version = "1.0.229", features = ["derive"] }
@@ -45,6 +46,7 @@ webauthn-authenticator-rs = { version = "=0.6.2", features = ["softpasskey"] }
 [features]
 default = []
 bankid = ["dep:bankid"]
+github = ["dep:reqwest"]
 redis = ["dep:deadpool-redis", "dep:redis"]
 passkey = ["dep:webauthn-rs"]
 

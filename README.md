@@ -47,6 +47,29 @@ named recovery variant may remove it only after the caller has independently aut
 confirmed another usable authentication method. Do not log ceremony tokens, browser responses, or
 serialized passkeys.
 
+## GitHub login
+
+Enable the `github` feature to sign users in with GitHub. Register a GitHub App (or an OAuth app)
+and give `GitHubConfig` its client ID, client secret, and callback URL.
+
+Browser logins use the authorization-code flow with PKCE. `GitHubOAuth::start_login` returns the
+URL to send the browser to. The flow's state stays on the server in a `LoginFlowStore`:
+`PgLoginFlows` in production, `MemoryLoginFlowStore` for tests and single-process deployments. The
+browser carries only the random `state`, and the server keeps its SHA-256 digest. Bind each flow to
+a random value you put in a `__Host-` cookie at the start (`LoginBinding`). `finish_login` consumes
+the flow once, and only in the browser that started it, then exchanges the code and returns the
+GitHub user and token.
+
+Command-line clients can use the device flow, either through `start_device_login` and
+`poll_device_login` on the server, or on their own. A server that receives a token a client
+obtained itself must call `verify_access_token`, which asks GitHub whether the token was issued to
+this app. Do not identify a user from `GET /user` with a token you did not obtain, because any
+other app holding that user's token could then sign in as them.
+
+Apply `resources/postgres_github_roles.sql` and grant `trapezia_github_runtime` to the deployment
+login. It can create, read, and consume login flows, and cannot change them. Call
+`clear_expired_flows` periodically to reclaim space; expired flows are never accepted.
+
 ## App authentication architecture
 
 Application credentials have one sealed authority: PostgreSQL. Redis is not consulted and there is
@@ -94,8 +117,8 @@ bytes. Redis stores only the MAC, so a Redis snapshot cannot be used to recover 
 the numeric code. Keep that key outside Redis and rotate outstanding links when changing it.
 
 The default feature set enables only optional integration backends on demand: enable `redis` for
-the Redis session and magic-link adapter, `bankid` for BankID, and `passkey` for WebAuthn
-passkeys. Baseline hybrid post-quantum (`X25519MLKEM768`, TLS 1.3, `aws-lc-rs`) PostgreSQL TLS
+the Redis session and magic-link adapter, `bankid` for BankID, `passkey` for WebAuthn
+passkeys, and `github` for GitHub login. Baseline hybrid post-quantum (`X25519MLKEM768`, TLS 1.3, `aws-lc-rs`) PostgreSQL TLS
 connectors in `trapezia::postgres` are always included. Keeping unused third-party integrations
 disabled reduces the compiled dependency surface.
 

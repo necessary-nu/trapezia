@@ -220,6 +220,40 @@ impl_evidence (
         {id postgres.identifier, version 0}
         {id postgres.identifier.quote-escaping, version 0}
     )}
+    {id github.oauth, covered_rules (
+        github.config
+        github.config.validation
+        github.device-flow
+        github.login
+        github.login.finish
+        github.login.secrets
+        github.login.single-use
+        github.login.store
+        github.token-verification
+        github.transport
+    ), covered_claims (
+        {impl_name main, rule github.config}
+        {impl_name main, rule github.config.validation}
+        {impl_name main, rule github.device-flow}
+        {impl_name main, rule github.login}
+        {impl_name main, rule github.login.finish}
+        {impl_name main, rule github.login.secrets}
+        {impl_name main, rule github.login.single-use}
+        {impl_name main, rule github.login.store}
+        {impl_name main, rule github.token-verification}
+        {impl_name main, rule github.transport}
+    ), rule_versions_seen (
+        {id github.config, version 0}
+        {id github.config.validation, version 0}
+        {id github.device-flow, version 0}
+        {id github.login, version 0}
+        {id github.login.finish, version 0}
+        {id github.login.secrets, version 0}
+        {id github.login.single-use, version 0}
+        {id github.login.store, version 0}
+        {id github.token-verification, version 0}
+        {id github.transport, version 0}
+    )}
     {id identity.password-store, covered_rules (
         password.store
         password.store.lifecycle
