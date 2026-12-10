@@ -19,6 +19,7 @@ jiff = { version = "1.1.0", default-features = false, features = ["std"] }
 nova = "0.5.4"
 pgorm = { git = "https://github.com/necessary-nu/pgorm", rev = "f1f723115427604d59349be5f67d42f251e67569" }
 pgorm-driver-rustls = { git = "https://github.com/necessary-nu/pgorm", rev = "f1f723115427604d59349be5f67d42f251e67569", default-features = false, features = ["aws-lc-rs", "webpki-roots"] }
+poem = { version = "3.1.12", default-features = false, optional = true }
 rand = "0.8.8"
 redis = { version = "0.24.1", default-features = false, features = ["tokio-comp", "script"], optional = true }
 reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls-manual-roots-no-provider"], optional = true }
@@ -50,6 +51,7 @@ bankid = ["dep:bankid"]
 github = ["dep:aws-lc-rs", "dep:reqwest"]
 redis = ["dep:deadpool-redis", "dep:redis"]
 passkey = ["dep:webauthn-rs"]
+poem = ["dep:poem"]
 
 [[test]]
 name = "bankid"

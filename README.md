@@ -25,6 +25,21 @@ login. It can create, read, and delete sessions, and update only their expiry. V
 the unused 0.4 `sessions` table: apply `resources/postgres_sessions_v5_migration.sql`, which refuses
 to run while the old table holds rows.
 
+## Poem middleware
+
+Enable the `poem` feature for `trapezia::web`. `SessionMiddleware` resolves the session for each
+request from a `__Host-trapezia-session` cookie (or, with `accept_bearer`, from
+`Authorization: Bearer trapezia_session.v1.<uuid>` for command-line clients) and puts it in the
+request as `CurrentSession`. Handlers take `OptionalSession<S>` or `RequiredSession<S>`; the latter
+answers 401 without a session. A session the store does not know is treated as no session and its
+cookie is cleared. A failing store answers 503 rather than logging the user out. With
+`idle_timeout`, sessions that are past half their idle window are extended.
+
+After login, send `set_cookie_header(&config.cookie, &session.id.to_string())`, or give a
+command-line client `SessionToken::new(session.id)`. Every cookie is `Secure`, `HttpOnly`,
+`Path=/`, and `SameSite=Lax` unless configured `Strict`; `Lax` is what lets the cookie arrive on
+the redirect back from GitHub. Protect state-changing form posts against CSRF separately.
+
 ## Passkeys
 
 Enable the `passkey` feature for phishing-resistant WebAuthn authentication backed by the safe
@@ -139,7 +154,7 @@ the numeric code. Keep that key outside Redis and rotate outstanding links when 
 
 The default feature set enables only optional integration backends on demand: enable `redis` for
 the Redis session and magic-link adapter, `bankid` for BankID, `passkey` for WebAuthn
-passkeys, and `github` for GitHub login. Baseline hybrid post-quantum (`X25519MLKEM768`, TLS 1.3, `aws-lc-rs`) PostgreSQL TLS
+passkeys, `github` for GitHub login, and `poem` for the Poem middleware. Baseline hybrid post-quantum (`X25519MLKEM768`, TLS 1.3, `aws-lc-rs`) PostgreSQL TLS
 connectors in `trapezia::postgres` are always included. Keeping unused third-party integrations
 disabled reduces the compiled dependency surface.
 

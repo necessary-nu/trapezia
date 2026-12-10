@@ -709,6 +709,14 @@ children (
                     )
                 }
                 deps (login-spec session.postgres)
+                log (
+                    {
+                        at 2026-12-10T08:14:00.316007Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+                )
             }
 
             {

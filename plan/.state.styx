@@ -477,6 +477,28 @@ impl_evidence (
         {id password.strategy.input-bounds, version 0}
         {id password.strategy.parameters, version 0}
     )}
+    {id web.session, covered_rules (
+        web.cookie
+        web.cookie.attributes
+        web.session
+        web.session.bearer
+        web.session.resolution
+        web.session.sliding
+    ), covered_claims (
+        {impl_name main, rule web.cookie}
+        {impl_name main, rule web.cookie.attributes}
+        {impl_name main, rule web.session}
+        {impl_name main, rule web.session.bearer}
+        {impl_name main, rule web.session.resolution}
+        {impl_name main, rule web.session.sliding}
+    ), rule_versions_seen (
+        {id web.cookie, version 0}
+        {id web.cookie.attributes, version 0}
+        {id web.session, version 0}
+        {id web.session.bearer, version 0}
+        {id web.session.resolution, version 0}
+        {id web.session.sliding, version 0}
+    )}
 )
 
 onboarding {kind @adopt, phase 11}
