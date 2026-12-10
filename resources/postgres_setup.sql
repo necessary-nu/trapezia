@@ -48,6 +48,15 @@ CREATE TABLE auth_ceremonies (
 
 CREATE INDEX idx_auth_ceremonies__expires_at ON auth_ceremonies (expires_at);
 
+CREATE TABLE github_identities (
+    github_user_id BIGINT PRIMARY KEY CHECK (github_user_id > 0),
+    user_id UUID UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    login TEXT NOT NULL CHECK (octet_length(login) BETWEEN 1 AND 100),
+    linked_at TIMESTAMPTZ NOT NULL,
+    last_login_at TIMESTAMPTZ NOT NULL,
+    CHECK (last_login_at >= linked_at)
+);
+
 CREATE TABLE github_login_flows (
     state_hash BYTEA PRIMARY KEY CHECK (octet_length(state_hash) = 32),
     binding_hash BYTEA NOT NULL CHECK (octet_length(binding_hash) = 32),

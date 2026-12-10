@@ -236,6 +236,19 @@ impl_evidence (
         {id github.app.jwt, version 0}
         {id github.app.lookups, version 1}
     )}
+    {id github.identity, covered_rules (
+        github.identity
+        github.identity.persistence
+        github.identity.provisioning
+    ), covered_claims (
+        {impl_name main, rule github.identity}
+        {impl_name main, rule github.identity.persistence}
+        {impl_name main, rule github.identity.provisioning}
+    ), rule_versions_seen (
+        {id github.identity, version 0}
+        {id github.identity.persistence, version 0}
+        {id github.identity.provisioning, version 0}
+    )}
     {id github.oauth, covered_rules (
         github.config
         github.config.validation

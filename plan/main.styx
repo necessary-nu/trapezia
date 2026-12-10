@@ -664,6 +664,14 @@ children (
                     main ([spec:trapezia:def:github.identity] [spec:trapezia:req:github.identity.persistence] [spec:trapezia:req:github.identity.provisioning])
                 }
                 deps (login-spec github.oauth identity.user)
+                log (
+                    {
+                        at 2026-12-10T08:18:50.496866Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+                )
             }
 
             {

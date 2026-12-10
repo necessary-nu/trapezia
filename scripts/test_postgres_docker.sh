@@ -86,6 +86,10 @@ test "$(postgres_query "SELECT has_column_privilege('trapezia_passkey_runtime', 
 test "$(postgres_query "SELECT has_table_privilege('trapezia_passkey_runtime', 'passkeys', 'DELETE')")" = f
 test "$(postgres_query "SELECT has_table_privilege('trapezia_github_runtime', 'github_login_flows', 'DELETE')")" = t
 test "$(postgres_query "SELECT has_table_privilege('trapezia_github_runtime', 'github_login_flows', 'UPDATE')")" = f
+test "$(postgres_query "SELECT has_column_privilege('trapezia_github_runtime', 'github_identities', 'last_login_at', 'UPDATE')")" = t
+test "$(postgres_query "SELECT has_column_privilege('trapezia_github_runtime', 'github_identities', 'user_id', 'UPDATE')")" = f
+test "$(postgres_query "SELECT has_table_privilege('trapezia_github_runtime', 'github_identities', 'DELETE')")" = f
+test "$(postgres_query "SELECT has_table_privilege('trapezia_github_runtime', 'users', 'UPDATE')")" = f
 test "$(postgres_query "SELECT has_column_privilege('trapezia_session_runtime', 'sessions', 'expires_at', 'UPDATE')")" = t
 test "$(postgres_query "SELECT has_column_privilege('trapezia_session_runtime', 'sessions', 'data', 'UPDATE')")" = f
 test "$(postgres_query "SELECT has_column_privilege('trapezia_session_runtime', 'sessions', 'id_digest', 'UPDATE')")" = f

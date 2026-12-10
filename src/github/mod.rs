@@ -6,6 +6,7 @@
 
 mod app;
 mod flow;
+mod identity;
 mod oauth;
 
 use std::{fmt, time::Duration as StdDuration};
@@ -22,6 +23,7 @@ pub use flow::{
     LoginFlowStore, MemoryLoginFlowError, MemoryLoginFlowStore, NewLoginFlow, PgLoginFlowError,
     PgLoginFlows, StoredLoginFlow,
 };
+pub use identity::{GitHubIdentity, GitHubIdentityStore, IdentityError, PgGitHubIdentities};
 pub use oauth::{DeviceLogin, DevicePoll, GitHubLogin, GitHubOAuth, LoginBinding, LoginStart};
 
 const USER_AGENT: &str = concat!("trapezia/", env!("CARGO_PKG_VERSION"));

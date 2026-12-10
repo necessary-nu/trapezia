@@ -97,6 +97,19 @@ Apply `resources/postgres_github_roles.sql` and grant `trapezia_github_runtime` 
 login. It can create, read, and consume login flows, and cannot change them. Call
 `clear_expired_flows` periodically to reclaim space; expired flows are never accepted.
 
+### Linking GitHub accounts to users
+
+`PgGitHubIdentities` links a GitHub account to a trapezia user by GitHub's numeric user id, never
+by login, because logins can be renamed and later reused by someone else. Call `record_login` on
+each sign-in to keep the stored login current. `provision_user` creates a user named after the
+GitHub login and links it in one transaction. It never adopts an existing user with the same
+username, and answers `UsernameTaken` instead. Use `link` only after the user has proven they own
+both accounts.
+
+The `trapezia_github_runtime` role may insert identities and update only their login and
+last-login time. Because `provision_user` creates users, it may also read and insert users, but
+not change or delete them.
+
 ### Organization lookups
 
 `GitHubApp` acts as one installation of a GitHub App, on the app's own credentials. Use it to
