@@ -100,6 +100,12 @@ rule_versions (
 derived_priorities (
     {id appauth.core, priority 0, derived_at 2026-12-05T02:52:02.816915Z}
     {id appauth.postgres, priority 1, derived_at 2026-12-05T02:52:02.816915Z}
+    {id deps-upgrade.lockfile, priority 0, derived_at 2026-12-10T08:48:11.710507Z}
+    {id deps-upgrade.redis, priority 4, derived_at 2026-12-10T08:48:11.710507Z}
+    {id deps-upgrade.reqwest, priority 5, derived_at 2026-12-10T08:48:11.710507Z}
+    {id deps-upgrade.rustcrypto, priority 2, derived_at 2026-12-10T08:48:11.710507Z}
+    {id deps-upgrade.secrecy, priority 3, derived_at 2026-12-10T08:48:11.710507Z}
+    {id deps-upgrade.small, priority 1, derived_at 2026-12-10T08:48:11.710507Z}
     {id foundation.postgres, priority 0, derived_at 2026-12-05T02:52:02.816915Z}
     {id github.app, priority 2, derived_at 2026-12-10T07:54:28.436667Z}
     {id github.identity, priority 2, derived_at 2026-12-10T07:54:28.436667Z}
@@ -154,6 +160,7 @@ assertions (
     {id pgorm.pin-merged-main, kind @complete, author "brendan@necessary.nu", at 2026-12-05T14:58:24.38176Z}
     {id pgorm.pin-f1f72311, kind @complete, author "brendan@necessary.nu", at 2026-12-06T22:05:54.084685Z}
     {id login-spec, kind @complete, author "brendan@necessary.nu", at 2026-12-10T07:54:18.926408Z}
+    {id deps-upgrade.lockfile, kind @complete, author "brendan@necessary.nu", at 2026-12-10T08:48:10.776574Z}
 )
 
 impl_evidence (

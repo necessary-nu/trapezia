@@ -745,4 +745,55 @@ children (
             }
         )
     }
+
+    {
+        id deps-upgrade
+        title "Upgrade dependencies to their latest major versions and clear cargo-deny"
+        kind @build
+        children (
+            {
+                id deps-upgrade.lockfile
+                title "Refresh the lockfile and drop the stale RUSTSEC-2023-0071 exception"
+                sealed true
+                log (
+                    {
+                        at 2026-12-10T08:48:10.776574Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Done (nplan complete)"
+                    }
+                )
+            }
+
+            {
+                id deps-upgrade.small
+                title "Unpin webauthn-rs to 0.6 and upgrade thiserror to 2 and base64 to 0.23"
+                deps (deps-upgrade.lockfile)
+            }
+
+            {
+                id deps-upgrade.rustcrypto
+                title "Upgrade sha2, hmac, argon2, and rand together"
+                deps (deps-upgrade.small)
+            }
+
+            {
+                id deps-upgrade.secrecy
+                title "Upgrade secrecy to 0.10 across the public API"
+                deps (deps-upgrade.rustcrypto)
+            }
+
+            {
+                id deps-upgrade.redis
+                title "Upgrade redis to 1.x and deadpool-redis to 0.23"
+                deps (deps-upgrade.secrecy)
+            }
+
+            {
+                id deps-upgrade.reqwest
+                title "Upgrade reqwest to 0.13 and pin the bankid-rs revision that uses it"
+                deps (deps-upgrade.redis)
+            }
+        )
+    }
 )

@@ -185,11 +185,9 @@ and minimal feature sets, runs strict Clippy, exercises the live PostgreSQL cont
 permissions, and enforces the complete cargo-deny policy. The identity/credential split and passkey
 schema are versioned as 0.4; the digest-keyed sessions table as 0.5.
 
-`webauthn-rs` 0.6.2 transitively contains the RustCrypto `rsa` implementation covered by
-RUSTSEC-2023-0071. Trapezia's relying-party path uses that crate for RSA public-key signature
-verification only, and performs no affected RSA private-key operation with it. The RSA signing that
-`GitHubApp` does goes through `aws-lc-rs`, not the `rsa` crate. `deny.toml` records that narrow exception so it is
-visible and removable when the dependency drops `rsa` or a patched release exists.
+`webauthn-rs` 0.6.2 brings in RustCrypto `rsa` 0.10, which RUSTSEC-2023-0071 does not affect, so
+`deny.toml` needs no exception for it. The RSA signing that `GitHubApp` does goes through
+`aws-lc-rs`, not the `rsa` crate.
 
 ## Testing
 
