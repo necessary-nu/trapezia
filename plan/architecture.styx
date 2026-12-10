@@ -34,15 +34,19 @@ elements (
             [spec:trapezia:req:session.memory.lifecycle]
             [spec:trapezia:def:session.redis]
             [spec:trapezia:req:session.redis.persistence]
+            [spec:trapezia:def:session.postgres]
+            [spec:trapezia:req:session.postgres.digest-storage]
+            [spec:trapezia:req:session.postgres.lifecycle]
         )
         exposes ("src/session.rs" "src/session/")
         depends_on ()
         composed_of ()
-        decisions ([dec:trapezia:optional-features-and-deny-policy] [dec:trapezia:pqc-transition-strategy] [dec:trapezia:postgres-driver-pgorm])
+        decisions ([dec:trapezia:optional-features-and-deny-policy] [dec:trapezia:pqc-transition-strategy] [dec:trapezia:postgres-driver-pgorm] [dec:trapezia:postgres-session-digests])
         log (
             {at "2026-12-05T03:00:00Z", kind @established}
             {at "2026-12-05T03:08:00Z", kind @modified, by "[dec:trapezia:pqc-transition-strategy]"}
             {at "2026-12-05T03:10:00Z", kind @modified, by "[dec:trapezia:postgres-driver-pgorm]"}
+            {at "2026-12-10T12:00:00Z", kind @modified, by "[dec:trapezia:postgres-session-digests]"}
         )
     }
     {
@@ -163,6 +167,62 @@ elements (
             {at "2026-12-05T03:00:00Z", kind @established, by "[dec:trapezia:passkey-server-side-ceremonies]"}
             {at "2026-12-05T03:08:00Z", kind @modified, by "[dec:trapezia:pqc-transition-strategy]"}
             {at "2026-12-05T03:10:00Z", kind @modified, by "[dec:trapezia:postgres-driver-pgorm]"}
+        )
+    }
+    {
+        id [arch:trapezia:github]
+        name "GitHub login, identity links, and GitHub App lookups"
+        kind @boundary
+        lifecycle @active
+        owns (
+            [spec:trapezia:def:github.config]
+            [spec:trapezia:req:github.config.validation]
+            [spec:trapezia:req:github.transport]
+            [spec:trapezia:def:github.login]
+            [spec:trapezia:def:github.login.store]
+            [spec:trapezia:req:github.login.secrets]
+            [spec:trapezia:req:github.login.single-use]
+            [spec:trapezia:req:github.login.finish]
+            [spec:trapezia:req:github.device-flow]
+            [spec:trapezia:req:github.token-verification]
+            [spec:trapezia:def:github.identity]
+            [spec:trapezia:req:github.identity.persistence]
+            [spec:trapezia:req:github.identity.provisioning]
+            [spec:trapezia:def:github.app]
+            [spec:trapezia:req:github.app.jwt]
+            [spec:trapezia:req:github.app.installation-token]
+            [spec:trapezia:req:github.app.lookups]
+        )
+        exposes ("src/github/")
+        depends_on ([arch:trapezia:foundation] [arch:trapezia:identity] [arch:trapezia:appauth])
+        composed_of ()
+        decisions ([dec:trapezia:github-login])
+        log (
+            {at "2026-12-10T12:00:00Z", kind @established, by "[dec:trapezia:github-login]"}
+        )
+    }
+    {
+        id [arch:trapezia:web]
+        name "Poem cookies, session middleware, and application-credential middleware"
+        kind @boundary
+        lifecycle @active
+        owns (
+            [spec:trapezia:def:web.cookie]
+            [spec:trapezia:req:web.cookie.attributes]
+            [spec:trapezia:def:web.session]
+            [spec:trapezia:syn:web.session.bearer]
+            [spec:trapezia:req:web.session.resolution]
+            [spec:trapezia:req:web.session.sliding]
+            [spec:trapezia:def:web.appauth]
+            [spec:trapezia:req:web.appauth.bearer]
+            [spec:trapezia:req:web.appauth.middleware]
+        )
+        exposes ("src/web/")
+        depends_on ([arch:trapezia:session] [arch:trapezia:appauth])
+        composed_of ()
+        decisions ([dec:trapezia:poem-integration])
+        log (
+            {at "2026-12-10T12:00:00Z", kind @established, by "[dec:trapezia:poem-integration]"}
         )
     }
 )

@@ -84,6 +84,15 @@ children (
                 }
                 deps (session.core)
             }
+
+            {
+                id session.postgres
+                title "PostgreSQL session backend keyed by session-id digest"
+                implements {
+                    main ([spec:trapezia:def:session.postgres] [spec:trapezia:req:session.postgres.digest-storage] [spec:trapezia:req:session.postgres.lifecycle])
+                }
+                deps (login-spec session.core foundation.postgres)
+            }
         )
     }
 
@@ -588,6 +597,103 @@ children (
                         text "Doing → Done (nplan complete)"
                     }
                 )
+            }
+        )
+    }
+
+    {
+        id login-spec
+        title "Decision records and spec rules for GitHub login, PostgreSQL sessions, and Poem middleware"
+        kind @docs
+        sealed true
+        log (
+            {
+                at 2026-12-10T07:54:18.926408Z
+                author "brendan@necessary.nu"
+                kind @status
+                text "Todo → Done (nplan complete)"
+            }
+        )
+    }
+
+    {
+        id github
+        title "GitHub login, identity links, and organization lookups"
+        kind @feat
+        children (
+            {
+                id github.oauth
+                title "GitHub browser and device login, flow stores, and token verification"
+                implements {
+                    main (
+                        [spec:trapezia:def:github.config]
+                        [spec:trapezia:req:github.config.validation]
+                        [spec:trapezia:req:github.transport]
+                        [spec:trapezia:def:github.login]
+                        [spec:trapezia:def:github.login.store]
+                        [spec:trapezia:req:github.login.secrets]
+                        [spec:trapezia:req:github.login.single-use]
+                        [spec:trapezia:req:github.login.finish]
+                        [spec:trapezia:req:github.device-flow]
+                        [spec:trapezia:req:github.token-verification]
+                    )
+                }
+                deps (login-spec foundation.postgres)
+            }
+
+            {
+                id github.identity
+                title "GitHub identity links and transactional user provisioning"
+                implements {
+                    main ([spec:trapezia:def:github.identity] [spec:trapezia:req:github.identity.persistence] [spec:trapezia:req:github.identity.provisioning])
+                }
+                deps (login-spec github.oauth identity.user)
+            }
+
+            {
+                id github.app
+                title "GitHub App JWTs, installation tokens, and team-membership lookups"
+                implements {
+                    main (
+                        [spec:trapezia:def:github.app]
+                        [spec:trapezia:req:github.app.jwt]
+                        [spec:trapezia:req:github.app.installation-token]
+                        [spec:trapezia:req:github.app.lookups]
+                    )
+                }
+                deps (login-spec github.oauth)
+            }
+        )
+    }
+
+    {
+        id web
+        title "Poem cookies, session middleware, and application-credential middleware"
+        kind @feat
+        children (
+            {
+                id web.session
+                title "Secure cookies and Poem session middleware"
+                implements {
+                    main (
+                        [spec:trapezia:def:web.cookie]
+                        [spec:trapezia:req:web.cookie.attributes]
+                        [spec:trapezia:def:web.session]
+                        [spec:trapezia:syn:web.session.bearer]
+                        [spec:trapezia:req:web.session.resolution]
+                        [spec:trapezia:req:web.session.sliding]
+                    )
+                }
+                deps (login-spec session.postgres)
+            }
+
+            {
+                id web.appauth
+                title "Poem bearer extractor and application-credential middleware"
+                implements {
+                    main ([spec:trapezia:def:web.appauth] [spec:trapezia:req:web.appauth.bearer] [spec:trapezia:req:web.appauth.middleware])
+                }
+                deps (login-spec appauth.core web.session)
             }
         )
     }

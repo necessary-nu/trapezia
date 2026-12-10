@@ -21,6 +21,23 @@ rule_versions (
     {id bankid.strategy, version 1}
     {id bankid.strategy.lifecycle, version 1}
     {id bankid.strategy.qr-code, version 1}
+    {id github.app, version 0}
+    {id github.app.installation-token, version 0}
+    {id github.app.jwt, version 0}
+    {id github.app.lookups, version 0}
+    {id github.config, version 0}
+    {id github.config.validation, version 0}
+    {id github.device-flow, version 0}
+    {id github.identity, version 0}
+    {id github.identity.persistence, version 0}
+    {id github.identity.provisioning, version 0}
+    {id github.login, version 0}
+    {id github.login.finish, version 0}
+    {id github.login.secrets, version 0}
+    {id github.login.single-use, version 0}
+    {id github.login.store, version 0}
+    {id github.token-verification, version 0}
+    {id github.transport, version 0}
     {id magic-link.strategy, version 0}
     {id magic-link.strategy.consumption-and-lockout, version 0}
     {id magic-link.strategy.generators-and-payload, version 0}
@@ -58,6 +75,9 @@ rule_versions (
     {id session.backend.identifiers, version 0}
     {id session.memory, version 0}
     {id session.memory.lifecycle, version 0}
+    {id session.postgres, version 0}
+    {id session.postgres.digest-storage, version 0}
+    {id session.postgres.lifecycle, version 0}
     {id session.redis, version 0}
     {id session.redis.persistence, version 0}
     {id user.identity, version 1}
@@ -66,18 +86,31 @@ rule_versions (
     {id username.type, version 0}
     {id username.type.case-insensitive, version 0}
     {id username.type.validation, version 0}
+    {id web.appauth, version 0}
+    {id web.appauth.bearer, version 0}
+    {id web.appauth.middleware, version 0}
+    {id web.cookie, version 0}
+    {id web.cookie.attributes, version 0}
+    {id web.session, version 0}
+    {id web.session.bearer, version 0}
+    {id web.session.resolution, version 0}
+    {id web.session.sliding, version 0}
 )
 
 derived_priorities (
     {id appauth.core, priority 0, derived_at 2026-12-05T02:52:02.816915Z}
     {id appauth.postgres, priority 1, derived_at 2026-12-05T02:52:02.816915Z}
     {id foundation.postgres, priority 0, derived_at 2026-12-05T02:52:02.816915Z}
+    {id github.app, priority 2, derived_at 2026-12-10T07:54:28.436667Z}
+    {id github.identity, priority 2, derived_at 2026-12-10T07:54:28.436667Z}
+    {id github.oauth, priority 1, derived_at 2026-12-10T07:54:28.436667Z}
     {id identity.password-store, priority 2, derived_at 2026-12-05T02:52:02.816915Z}
     {id identity.user, priority 1, derived_at 2026-12-05T02:52:02.816915Z}
     {id identity.username, priority 0, derived_at 2026-12-05T02:52:02.816915Z}
     {id infra.ci-harness, priority 0, derived_at 2026-12-05T02:52:02.816915Z}
     {id infra.postgres-19, priority 0, derived_at 2026-12-05T13:08:25.436027Z}
     {id infra.postgres-schema, priority 0, derived_at 2026-12-05T02:52:02.816915Z}
+    {id login-spec, priority 0, derived_at 2026-12-10T07:54:28.436667Z}
     {id passkey.ceremony, priority 2, derived_at 2026-12-05T02:52:02.816915Z}
     {id passkey.storage, priority 3, derived_at 2026-12-05T02:52:02.816915Z}
     {id pgorm.appauth, priority 2, derived_at 2026-12-05T03:09:47.165192Z}
@@ -96,11 +129,14 @@ derived_priorities (
     {id pqc.tls-hybrid-kex, priority 2, derived_at 2026-12-05T03:09:47.165192Z}
     {id session.core, priority 0, derived_at 2026-12-05T02:52:02.816915Z}
     {id session.memory, priority 1, derived_at 2026-12-05T02:52:02.816915Z}
+    {id session.postgres, priority 1, derived_at 2026-12-10T07:54:28.436667Z}
     {id session.redis, priority 1, derived_at 2026-12-05T02:52:02.816915Z}
     {id strategy.bankid, priority 2, derived_at 2026-12-05T02:52:02.816915Z}
     {id strategy.bankid-v6, priority 3, derived_at 2026-12-05T13:42:55.140003Z}
     {id strategy.magic-link, priority 2, derived_at 2026-12-05T02:52:02.816915Z}
     {id strategy.password, priority 0, derived_at 2026-12-05T02:52:02.816915Z}
+    {id web.appauth, priority 3, derived_at 2026-12-10T07:54:28.436667Z}
+    {id web.session, priority 2, derived_at 2026-12-10T07:54:28.436667Z}
 )
 
 assertions (
@@ -117,6 +153,7 @@ assertions (
     {id strategy.bankid-v6, kind @complete, author "brendan@necessary.nu", at 2026-12-05T13:42:30.493893Z}
     {id pgorm.pin-merged-main, kind @complete, author "brendan@necessary.nu", at 2026-12-05T14:58:24.38176Z}
     {id pgorm.pin-f1f72311, kind @complete, author "brendan@necessary.nu", at 2026-12-06T22:05:54.084685Z}
+    {id login-spec, kind @complete, author "brendan@necessary.nu", at 2026-12-10T07:54:18.926408Z}
 )
 
 impl_evidence (
