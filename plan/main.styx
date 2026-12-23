@@ -1001,6 +1001,22 @@ children (
                 title "Live FDB integration tests and backend parity suite"
                 kind @test
                 deps (fdb.sessions fdb.users-and-passwords fdb.passkey-and-oauth)
+                sealed true
+                log (
+                    {
+                        at 2026-12-23T22:37:11.310786Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-23T22:41:38.232998Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
             }
         )
     }
