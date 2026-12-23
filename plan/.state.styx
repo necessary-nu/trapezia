@@ -174,6 +174,7 @@ assertions (
     {id deps-upgrade.reqwest, kind @complete, author "brendan@necessary.nu", at 2026-12-10T09:42:52.334288Z}
     {id fdb.feature-gate-postgres, kind @complete, author "brendan@necessary.nu", at 2026-12-23T22:16:35.335341Z}
     {id fdb.subspace, kind @complete, author "brendan@necessary.nu", at 2026-12-23T22:24:16.937993Z}
+    {id fdb.sessions, kind @complete, author "brendan@necessary.nu", at 2026-12-23T22:28:28.774155Z}
 )
 
 impl_evidence (

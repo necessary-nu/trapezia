@@ -4,11 +4,16 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
+#[cfg(feature = "fdb")]
+pub mod fdb;
 pub mod memory;
 #[cfg(feature = "postgres")]
 pub mod postgres;
 #[cfg(feature = "redis")]
 pub mod redis;
+
+#[cfg(feature = "fdb")]
+pub type FdbSessions<D> = fdb::Backend<D>;
 
 // [spec:trapezia:def:session.postgres]
 #[cfg(feature = "postgres")]

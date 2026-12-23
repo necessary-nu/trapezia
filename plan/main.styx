@@ -932,6 +932,22 @@ children (
                 title "FDB SessionBackend with expiry index and stale-session sweep"
                 kind @feat
                 deps (fdb.subspace)
+                sealed true
+                log (
+                    {
+                        at 2026-12-23T22:27:05.894882Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-23T22:28:28.774155Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
             }
 
             {
