@@ -1,100 +1,100 @@
-schema_version 7
+schema_version 8
 
 last_sync_at 2026-12-10T09:06:55.236078Z
 
 rule_versions (
-    {id appauth.policy, version 0}
-    {id appauth.policy.evaluation, version 0}
-    {id appauth.policy.future-expiry, version 0}
-    {id appauth.policy.input-bounds, version 0}
-    {id appauth.policy.lifecycle, version 0}
-    {id appauth.policy.manager, version 0}
-    {id appauth.postgres, version 1}
-    {id appauth.postgres.manager-writes, version 0}
-    {id appauth.postgres.verifier-lookup, version 0}
-    {id appauth.token, version 1}
-    {id appauth.token.active-state, version 0}
-    {id appauth.token.bounded-parse, version 0}
-    {id appauth.token.digest-verify, version 0}
-    {id appauth.token.secret-redaction, version 1}
-    {id appauth.token.wire-format, version 1}
-    {id bankid.strategy, version 1}
-    {id bankid.strategy.lifecycle, version 1}
-    {id bankid.strategy.qr-code, version 1}
-    {id github.app, version 1}
-    {id github.app.installation-token, version 0}
-    {id github.app.jwt, version 0}
-    {id github.app.lookups, version 1}
-    {id github.config, version 1}
-    {id github.config.validation, version 0}
-    {id github.device-flow, version 0}
-    {id github.identity, version 0}
-    {id github.identity.persistence, version 0}
-    {id github.identity.provisioning, version 0}
-    {id github.login, version 0}
-    {id github.login.finish, version 0}
-    {id github.login.secrets, version 1}
-    {id github.login.single-use, version 0}
-    {id github.login.store, version 0}
-    {id github.token-verification, version 0}
-    {id github.transport, version 0}
-    {id magic-link.strategy, version 0}
-    {id magic-link.strategy.consumption-and-lockout, version 0}
-    {id magic-link.strategy.generators-and-payload, version 1}
-    {id magic-link.strategy.hmac-storage, version 0}
-    {id magic-link.strategy.key-and-redaction, version 0}
-    {id passkey.ceremony, version 0}
-    {id passkey.ceremony.artifacts, version 1}
-    {id passkey.ceremony.authentication, version 0}
-    {id passkey.ceremony.config, version 0}
-    {id passkey.ceremony.inputs, version 0}
-    {id passkey.ceremony.registration, version 0}
-    {id passkey.ceremony.secrets, version 1}
-    {id passkey.ceremony.state-codec, version 0}
-    {id passkey.store, version 0}
-    {id passkey.store.backends, version 1}
-    {id passkey.store.ceremony-single-use, version 0}
-    {id passkey.store.credential-persistence, version 0}
-    {id passkey.store.listing-and-renaming, version 0}
-    {id passkey.store.records, version 0}
-    {id passkey.store.redaction, version 0}
-    {id passkey.store.revocation, version 0}
-    {id password.store, version 1}
-    {id password.store.lifecycle, version 0}
-    {id password.store.verify, version 2}
-    {id password.strategy, version 1}
-    {id password.strategy.hashing, version 2}
-    {id password.strategy.input-bounds, version 0}
-    {id password.strategy.parameters, version 0}
-    {id postgres.identifier, version 0}
-    {id postgres.identifier.quote-escaping, version 0}
-    {id pqc.hash-agility, version 0}
-    {id pqc.passkey-agility, version 0}
-    {id pqc.tls-hybrid-kex, version 1}
-    {id session.backend, version 1}
-    {id session.backend.identifiers, version 0}
-    {id session.memory, version 0}
-    {id session.memory.lifecycle, version 0}
-    {id session.postgres, version 0}
-    {id session.postgres.digest-storage, version 0}
-    {id session.postgres.lifecycle, version 0}
-    {id session.redis, version 0}
-    {id session.redis.persistence, version 0}
-    {id user.identity, version 1}
-    {id user.identity.lookup, version 0}
-    {id user.identity.pg-persistence, version 1}
-    {id username.type, version 0}
-    {id username.type.case-insensitive, version 0}
-    {id username.type.validation, version 0}
-    {id web.appauth, version 1}
-    {id web.appauth.bearer, version 0}
-    {id web.appauth.middleware, version 0}
-    {id web.cookie, version 0}
-    {id web.cookie.attributes, version 0}
-    {id web.session, version 0}
-    {id web.session.bearer, version 0}
-    {id web.session.resolution, version 0}
-    {id web.session.sliding, version 0}
+    {id trapezia:def:appauth.policy, version 0}
+    {id trapezia:def:appauth.policy.manager, version 0}
+    {id trapezia:def:appauth.postgres, version 1}
+    {id trapezia:def:appauth.token, version 1}
+    {id trapezia:def:bankid.strategy, version 1}
+    {id trapezia:def:github.app, version 1}
+    {id trapezia:def:github.config, version 1}
+    {id trapezia:def:github.identity, version 0}
+    {id trapezia:def:github.login, version 0}
+    {id trapezia:def:github.login.store, version 0}
+    {id trapezia:def:magic-link.strategy, version 0}
+    {id trapezia:def:passkey.ceremony, version 0}
+    {id trapezia:def:passkey.ceremony.artifacts, version 1}
+    {id trapezia:def:passkey.store, version 0}
+    {id trapezia:def:passkey.store.backends, version 1}
+    {id trapezia:def:passkey.store.records, version 0}
+    {id trapezia:def:password.store, version 1}
+    {id trapezia:def:password.strategy, version 1}
+    {id trapezia:def:session.backend, version 1}
+    {id trapezia:def:session.memory, version 0}
+    {id trapezia:def:session.postgres, version 0}
+    {id trapezia:def:session.redis, version 0}
+    {id trapezia:def:user.identity, version 1}
+    {id trapezia:def:username.type, version 0}
+    {id trapezia:def:web.appauth, version 1}
+    {id trapezia:def:web.cookie, version 0}
+    {id trapezia:def:web.session, version 0}
+    {id trapezia:req:appauth.policy.evaluation, version 0}
+    {id trapezia:req:appauth.policy.future-expiry, version 0}
+    {id trapezia:req:appauth.policy.input-bounds, version 0}
+    {id trapezia:req:appauth.postgres.manager-writes, version 0}
+    {id trapezia:req:appauth.postgres.verifier-lookup, version 0}
+    {id trapezia:req:appauth.token.active-state, version 0}
+    {id trapezia:req:appauth.token.bounded-parse, version 0}
+    {id trapezia:req:appauth.token.digest-verify, version 0}
+    {id trapezia:req:appauth.token.secret-redaction, version 1}
+    {id trapezia:req:bankid.strategy.lifecycle, version 1}
+    {id trapezia:req:github.app.installation-token, version 0}
+    {id trapezia:req:github.app.jwt, version 0}
+    {id trapezia:req:github.app.lookups, version 1}
+    {id trapezia:req:github.config.validation, version 0}
+    {id trapezia:req:github.device-flow, version 0}
+    {id trapezia:req:github.identity.persistence, version 0}
+    {id trapezia:req:github.identity.provisioning, version 0}
+    {id trapezia:req:github.login.finish, version 0}
+    {id trapezia:req:github.login.secrets, version 1}
+    {id trapezia:req:github.login.single-use, version 0}
+    {id trapezia:req:github.token-verification, version 0}
+    {id trapezia:req:github.transport, version 0}
+    {id trapezia:req:magic-link.strategy.consumption-and-lockout, version 0}
+    {id trapezia:req:magic-link.strategy.hmac-storage, version 0}
+    {id trapezia:req:magic-link.strategy.key-and-redaction, version 0}
+    {id trapezia:req:passkey.ceremony.authentication, version 0}
+    {id trapezia:req:passkey.ceremony.config, version 0}
+    {id trapezia:req:passkey.ceremony.registration, version 0}
+    {id trapezia:req:passkey.ceremony.secrets, version 1}
+    {id trapezia:req:passkey.ceremony.state-codec, version 0}
+    {id trapezia:req:passkey.store.ceremony-single-use, version 0}
+    {id trapezia:req:passkey.store.credential-persistence, version 0}
+    {id trapezia:req:passkey.store.redaction, version 0}
+    {id trapezia:req:passkey.store.revocation, version 0}
+    {id trapezia:req:password.store.lifecycle, version 0}
+    {id trapezia:req:password.store.verify, version 2}
+    {id trapezia:req:password.strategy.hashing, version 2}
+    {id trapezia:req:password.strategy.input-bounds, version 0}
+    {id trapezia:req:password.strategy.parameters, version 0}
+    {id trapezia:req:postgres.identifier, version 0}
+    {id trapezia:req:postgres.identifier.quote-escaping, version 0}
+    {id trapezia:req:pqc.hash-agility, version 0}
+    {id trapezia:req:pqc.passkey-agility, version 0}
+    {id trapezia:req:pqc.tls-hybrid-kex, version 1}
+    {id trapezia:req:session.memory.lifecycle, version 0}
+    {id trapezia:req:session.postgres.digest-storage, version 0}
+    {id trapezia:req:session.postgres.lifecycle, version 0}
+    {id trapezia:req:session.redis.persistence, version 0}
+    {id trapezia:req:user.identity.lookup, version 0}
+    {id trapezia:req:user.identity.pg-persistence, version 1}
+    {id trapezia:req:web.appauth.bearer, version 0}
+    {id trapezia:req:web.appauth.middleware, version 0}
+    {id trapezia:req:web.cookie.attributes, version 0}
+    {id trapezia:req:web.session.resolution, version 0}
+    {id trapezia:req:web.session.sliding, version 0}
+    {id trapezia:sem:appauth.policy.lifecycle, version 0}
+    {id trapezia:sem:magic-link.strategy.generators-and-payload, version 1}
+    {id trapezia:sem:passkey.store.listing-and-renaming, version 0}
+    {id trapezia:sem:session.backend.identifiers, version 0}
+    {id trapezia:sem:username.type.case-insensitive, version 0}
+    {id trapezia:syn:appauth.token.wire-format, version 1}
+    {id trapezia:syn:bankid.strategy.qr-code, version 1}
+    {id trapezia:syn:passkey.ceremony.inputs, version 0}
+    {id trapezia:syn:username.type.validation, version 0}
+    {id trapezia:syn:web.session.bearer, version 0}
 )
 
 derived_priorities (
@@ -106,6 +106,12 @@ derived_priorities (
     {id deps-upgrade.rustcrypto, priority 2, derived_at 2026-12-10T08:48:11.710507Z}
     {id deps-upgrade.secrecy, priority 3, derived_at 2026-12-10T08:48:11.710507Z}
     {id deps-upgrade.small, priority 1, derived_at 2026-12-10T08:48:11.710507Z}
+    {id fdb.conformance, priority 3, derived_at 2026-12-23T21:58:14.735865Z}
+    {id fdb.feature-gate-postgres, priority 0, derived_at 2026-12-23T21:58:14.735865Z}
+    {id fdb.passkey-and-oauth, priority 2, derived_at 2026-12-23T21:58:14.735865Z}
+    {id fdb.sessions, priority 2, derived_at 2026-12-23T21:58:14.735865Z}
+    {id fdb.subspace, priority 1, derived_at 2026-12-23T21:58:14.735865Z}
+    {id fdb.users-and-passwords, priority 2, derived_at 2026-12-23T21:58:14.735865Z}
     {id foundation.postgres, priority 0, derived_at 2026-12-05T02:52:02.816915Z}
     {id github.app, priority 2, derived_at 2026-12-10T07:54:28.436667Z}
     {id github.identity, priority 2, derived_at 2026-12-10T07:54:28.436667Z}
@@ -170,372 +176,372 @@ assertions (
 
 impl_evidence (
     {id appauth.core, covered_rules (
-        appauth.policy
-        appauth.policy.evaluation
-        appauth.policy.future-expiry
-        appauth.policy.input-bounds
-        appauth.policy.lifecycle
-        appauth.policy.manager
-        appauth.token
-        appauth.token.active-state
-        appauth.token.bounded-parse
-        appauth.token.digest-verify
-        appauth.token.secret-redaction
-        appauth.token.wire-format
+        trapezia:def:appauth.policy
+        trapezia:req:appauth.policy.evaluation
+        trapezia:req:appauth.policy.future-expiry
+        trapezia:req:appauth.policy.input-bounds
+        trapezia:sem:appauth.policy.lifecycle
+        trapezia:def:appauth.policy.manager
+        trapezia:def:appauth.token
+        trapezia:req:appauth.token.active-state
+        trapezia:req:appauth.token.bounded-parse
+        trapezia:req:appauth.token.digest-verify
+        trapezia:req:appauth.token.secret-redaction
+        trapezia:syn:appauth.token.wire-format
     ), covered_claims (
-        {impl_name main, rule appauth.policy}
-        {impl_name main, rule appauth.policy.evaluation}
-        {impl_name main, rule appauth.policy.future-expiry}
-        {impl_name main, rule appauth.policy.input-bounds}
-        {impl_name main, rule appauth.policy.lifecycle}
-        {impl_name main, rule appauth.policy.manager}
-        {impl_name main, rule appauth.token}
-        {impl_name main, rule appauth.token.active-state}
-        {impl_name main, rule appauth.token.bounded-parse}
-        {impl_name main, rule appauth.token.digest-verify}
-        {impl_name main, rule appauth.token.secret-redaction}
-        {impl_name main, rule appauth.token.wire-format}
+        {impl_name main, rule trapezia:def:appauth.policy}
+        {impl_name main, rule trapezia:req:appauth.policy.evaluation}
+        {impl_name main, rule trapezia:req:appauth.policy.future-expiry}
+        {impl_name main, rule trapezia:req:appauth.policy.input-bounds}
+        {impl_name main, rule trapezia:sem:appauth.policy.lifecycle}
+        {impl_name main, rule trapezia:def:appauth.policy.manager}
+        {impl_name main, rule trapezia:def:appauth.token}
+        {impl_name main, rule trapezia:req:appauth.token.active-state}
+        {impl_name main, rule trapezia:req:appauth.token.bounded-parse}
+        {impl_name main, rule trapezia:req:appauth.token.digest-verify}
+        {impl_name main, rule trapezia:req:appauth.token.secret-redaction}
+        {impl_name main, rule trapezia:syn:appauth.token.wire-format}
     ), rule_versions_seen (
-        {id appauth.policy, version 0}
-        {id appauth.policy.evaluation, version 0}
-        {id appauth.policy.future-expiry, version 0}
-        {id appauth.policy.input-bounds, version 0}
-        {id appauth.policy.lifecycle, version 0}
-        {id appauth.policy.manager, version 0}
-        {id appauth.token, version 1}
-        {id appauth.token.active-state, version 0}
-        {id appauth.token.bounded-parse, version 0}
-        {id appauth.token.digest-verify, version 0}
-        {id appauth.token.secret-redaction, version 1}
-        {id appauth.token.wire-format, version 1}
+        {id trapezia:def:appauth.policy, version 0}
+        {id trapezia:req:appauth.policy.evaluation, version 0}
+        {id trapezia:req:appauth.policy.future-expiry, version 0}
+        {id trapezia:req:appauth.policy.input-bounds, version 0}
+        {id trapezia:sem:appauth.policy.lifecycle, version 0}
+        {id trapezia:def:appauth.policy.manager, version 0}
+        {id trapezia:def:appauth.token, version 1}
+        {id trapezia:req:appauth.token.active-state, version 0}
+        {id trapezia:req:appauth.token.bounded-parse, version 0}
+        {id trapezia:req:appauth.token.digest-verify, version 0}
+        {id trapezia:req:appauth.token.secret-redaction, version 1}
+        {id trapezia:syn:appauth.token.wire-format, version 1}
     )}
     {id appauth.postgres, covered_rules (
-        appauth.postgres
-        appauth.postgres.manager-writes
-        appauth.postgres.verifier-lookup
+        trapezia:def:appauth.postgres
+        trapezia:req:appauth.postgres.manager-writes
+        trapezia:req:appauth.postgres.verifier-lookup
     ), covered_claims (
-        {impl_name main, rule appauth.postgres}
-        {impl_name main, rule appauth.postgres.manager-writes}
-        {impl_name main, rule appauth.postgres.verifier-lookup}
+        {impl_name main, rule trapezia:def:appauth.postgres}
+        {impl_name main, rule trapezia:req:appauth.postgres.manager-writes}
+        {impl_name main, rule trapezia:req:appauth.postgres.verifier-lookup}
     ), rule_versions_seen (
-        {id appauth.postgres, version 1}
-        {id appauth.postgres.manager-writes, version 0}
-        {id appauth.postgres.verifier-lookup, version 0}
+        {id trapezia:def:appauth.postgres, version 1}
+        {id trapezia:req:appauth.postgres.manager-writes, version 0}
+        {id trapezia:req:appauth.postgres.verifier-lookup, version 0}
     )}
     {id foundation.postgres, covered_rules (
-        postgres.identifier
-        postgres.identifier.quote-escaping
+        trapezia:req:postgres.identifier
+        trapezia:req:postgres.identifier.quote-escaping
     ), covered_claims (
-        {impl_name main, rule postgres.identifier}
-        {impl_name main, rule postgres.identifier.quote-escaping}
+        {impl_name main, rule trapezia:req:postgres.identifier}
+        {impl_name main, rule trapezia:req:postgres.identifier.quote-escaping}
     ), rule_versions_seen (
-        {id postgres.identifier, version 0}
-        {id postgres.identifier.quote-escaping, version 0}
+        {id trapezia:req:postgres.identifier, version 0}
+        {id trapezia:req:postgres.identifier.quote-escaping, version 0}
     )}
     {id github.app, covered_rules (
-        github.app
-        github.app.installation-token
-        github.app.jwt
-        github.app.lookups
+        trapezia:def:github.app
+        trapezia:req:github.app.installation-token
+        trapezia:req:github.app.jwt
+        trapezia:req:github.app.lookups
     ), covered_claims (
-        {impl_name main, rule github.app}
-        {impl_name main, rule github.app.installation-token}
-        {impl_name main, rule github.app.jwt}
-        {impl_name main, rule github.app.lookups}
+        {impl_name main, rule trapezia:def:github.app}
+        {impl_name main, rule trapezia:req:github.app.installation-token}
+        {impl_name main, rule trapezia:req:github.app.jwt}
+        {impl_name main, rule trapezia:req:github.app.lookups}
     ), rule_versions_seen (
-        {id github.app, version 1}
-        {id github.app.installation-token, version 0}
-        {id github.app.jwt, version 0}
-        {id github.app.lookups, version 1}
+        {id trapezia:def:github.app, version 1}
+        {id trapezia:req:github.app.installation-token, version 0}
+        {id trapezia:req:github.app.jwt, version 0}
+        {id trapezia:req:github.app.lookups, version 1}
     )}
     {id github.identity, covered_rules (
-        github.identity
-        github.identity.persistence
-        github.identity.provisioning
+        trapezia:def:github.identity
+        trapezia:req:github.identity.persistence
+        trapezia:req:github.identity.provisioning
     ), covered_claims (
-        {impl_name main, rule github.identity}
-        {impl_name main, rule github.identity.persistence}
-        {impl_name main, rule github.identity.provisioning}
+        {impl_name main, rule trapezia:def:github.identity}
+        {impl_name main, rule trapezia:req:github.identity.persistence}
+        {impl_name main, rule trapezia:req:github.identity.provisioning}
     ), rule_versions_seen (
-        {id github.identity, version 0}
-        {id github.identity.persistence, version 0}
-        {id github.identity.provisioning, version 0}
+        {id trapezia:def:github.identity, version 0}
+        {id trapezia:req:github.identity.persistence, version 0}
+        {id trapezia:req:github.identity.provisioning, version 0}
     )}
     {id github.oauth, covered_rules (
-        github.config
-        github.config.validation
-        github.device-flow
-        github.login
-        github.login.finish
-        github.login.secrets
-        github.login.single-use
-        github.login.store
-        github.token-verification
-        github.transport
+        trapezia:def:github.config
+        trapezia:req:github.config.validation
+        trapezia:req:github.device-flow
+        trapezia:def:github.login
+        trapezia:req:github.login.finish
+        trapezia:req:github.login.secrets
+        trapezia:req:github.login.single-use
+        trapezia:def:github.login.store
+        trapezia:req:github.token-verification
+        trapezia:req:github.transport
     ), covered_claims (
-        {impl_name main, rule github.config}
-        {impl_name main, rule github.config.validation}
-        {impl_name main, rule github.device-flow}
-        {impl_name main, rule github.login}
-        {impl_name main, rule github.login.finish}
-        {impl_name main, rule github.login.secrets}
-        {impl_name main, rule github.login.single-use}
-        {impl_name main, rule github.login.store}
-        {impl_name main, rule github.token-verification}
-        {impl_name main, rule github.transport}
+        {impl_name main, rule trapezia:def:github.config}
+        {impl_name main, rule trapezia:req:github.config.validation}
+        {impl_name main, rule trapezia:req:github.device-flow}
+        {impl_name main, rule trapezia:def:github.login}
+        {impl_name main, rule trapezia:req:github.login.finish}
+        {impl_name main, rule trapezia:req:github.login.secrets}
+        {impl_name main, rule trapezia:req:github.login.single-use}
+        {impl_name main, rule trapezia:def:github.login.store}
+        {impl_name main, rule trapezia:req:github.token-verification}
+        {impl_name main, rule trapezia:req:github.transport}
     ), rule_versions_seen (
-        {id github.config, version 1}
-        {id github.config.validation, version 0}
-        {id github.device-flow, version 0}
-        {id github.login, version 0}
-        {id github.login.finish, version 0}
-        {id github.login.secrets, version 1}
-        {id github.login.single-use, version 0}
-        {id github.login.store, version 0}
-        {id github.token-verification, version 0}
-        {id github.transport, version 0}
+        {id trapezia:def:github.config, version 1}
+        {id trapezia:req:github.config.validation, version 0}
+        {id trapezia:req:github.device-flow, version 0}
+        {id trapezia:def:github.login, version 0}
+        {id trapezia:req:github.login.finish, version 0}
+        {id trapezia:req:github.login.secrets, version 1}
+        {id trapezia:req:github.login.single-use, version 0}
+        {id trapezia:def:github.login.store, version 0}
+        {id trapezia:req:github.token-verification, version 0}
+        {id trapezia:req:github.transport, version 0}
     )}
     {id identity.password-store, covered_rules (
-        password.store
-        password.store.lifecycle
-        password.store.verify
+        trapezia:def:password.store
+        trapezia:req:password.store.lifecycle
+        trapezia:req:password.store.verify
     ), covered_claims (
-        {impl_name main, rule password.store}
-        {impl_name main, rule password.store.lifecycle}
-        {impl_name main, rule password.store.verify}
+        {impl_name main, rule trapezia:def:password.store}
+        {impl_name main, rule trapezia:req:password.store.lifecycle}
+        {impl_name main, rule trapezia:req:password.store.verify}
     ), rule_versions_seen (
-        {id password.store, version 1}
-        {id password.store.lifecycle, version 0}
-        {id password.store.verify, version 2}
+        {id trapezia:def:password.store, version 1}
+        {id trapezia:req:password.store.lifecycle, version 0}
+        {id trapezia:req:password.store.verify, version 2}
     )}
     {id identity.user, covered_rules (
-        user.identity
-        user.identity.lookup
-        user.identity.pg-persistence
+        trapezia:def:user.identity
+        trapezia:req:user.identity.lookup
+        trapezia:req:user.identity.pg-persistence
     ), covered_claims (
-        {impl_name main, rule user.identity}
-        {impl_name main, rule user.identity.lookup}
-        {impl_name main, rule user.identity.pg-persistence}
+        {impl_name main, rule trapezia:def:user.identity}
+        {impl_name main, rule trapezia:req:user.identity.lookup}
+        {impl_name main, rule trapezia:req:user.identity.pg-persistence}
     ), rule_versions_seen (
-        {id user.identity, version 1}
-        {id user.identity.lookup, version 0}
-        {id user.identity.pg-persistence, version 1}
+        {id trapezia:def:user.identity, version 1}
+        {id trapezia:req:user.identity.lookup, version 0}
+        {id trapezia:req:user.identity.pg-persistence, version 1}
     )}
     {id identity.username, covered_rules (
-        username.type
-        username.type.case-insensitive
-        username.type.validation
+        trapezia:def:username.type
+        trapezia:sem:username.type.case-insensitive
+        trapezia:syn:username.type.validation
     ), covered_claims (
-        {impl_name main, rule username.type}
-        {impl_name main, rule username.type.case-insensitive}
-        {impl_name main, rule username.type.validation}
+        {impl_name main, rule trapezia:def:username.type}
+        {impl_name main, rule trapezia:sem:username.type.case-insensitive}
+        {impl_name main, rule trapezia:syn:username.type.validation}
     ), rule_versions_seen (
-        {id username.type, version 0}
-        {id username.type.case-insensitive, version 0}
-        {id username.type.validation, version 0}
+        {id trapezia:def:username.type, version 0}
+        {id trapezia:sem:username.type.case-insensitive, version 0}
+        {id trapezia:syn:username.type.validation, version 0}
     )}
     {id passkey.ceremony, covered_rules (
-        passkey.ceremony
-        passkey.ceremony.artifacts
-        passkey.ceremony.authentication
-        passkey.ceremony.config
-        passkey.ceremony.inputs
-        passkey.ceremony.registration
-        passkey.ceremony.secrets
-        passkey.ceremony.state-codec
+        trapezia:def:passkey.ceremony
+        trapezia:def:passkey.ceremony.artifacts
+        trapezia:req:passkey.ceremony.authentication
+        trapezia:req:passkey.ceremony.config
+        trapezia:syn:passkey.ceremony.inputs
+        trapezia:req:passkey.ceremony.registration
+        trapezia:req:passkey.ceremony.secrets
+        trapezia:req:passkey.ceremony.state-codec
     ), covered_claims (
-        {impl_name main, rule passkey.ceremony}
-        {impl_name main, rule passkey.ceremony.artifacts}
-        {impl_name main, rule passkey.ceremony.authentication}
-        {impl_name main, rule passkey.ceremony.config}
-        {impl_name main, rule passkey.ceremony.inputs}
-        {impl_name main, rule passkey.ceremony.registration}
-        {impl_name main, rule passkey.ceremony.secrets}
-        {impl_name main, rule passkey.ceremony.state-codec}
+        {impl_name main, rule trapezia:def:passkey.ceremony}
+        {impl_name main, rule trapezia:def:passkey.ceremony.artifacts}
+        {impl_name main, rule trapezia:req:passkey.ceremony.authentication}
+        {impl_name main, rule trapezia:req:passkey.ceremony.config}
+        {impl_name main, rule trapezia:syn:passkey.ceremony.inputs}
+        {impl_name main, rule trapezia:req:passkey.ceremony.registration}
+        {impl_name main, rule trapezia:req:passkey.ceremony.secrets}
+        {impl_name main, rule trapezia:req:passkey.ceremony.state-codec}
     ), rule_versions_seen (
-        {id passkey.ceremony, version 0}
-        {id passkey.ceremony.artifacts, version 1}
-        {id passkey.ceremony.authentication, version 0}
-        {id passkey.ceremony.config, version 0}
-        {id passkey.ceremony.inputs, version 0}
-        {id passkey.ceremony.registration, version 0}
-        {id passkey.ceremony.secrets, version 1}
-        {id passkey.ceremony.state-codec, version 0}
+        {id trapezia:def:passkey.ceremony, version 0}
+        {id trapezia:def:passkey.ceremony.artifacts, version 1}
+        {id trapezia:req:passkey.ceremony.authentication, version 0}
+        {id trapezia:req:passkey.ceremony.config, version 0}
+        {id trapezia:syn:passkey.ceremony.inputs, version 0}
+        {id trapezia:req:passkey.ceremony.registration, version 0}
+        {id trapezia:req:passkey.ceremony.secrets, version 1}
+        {id trapezia:req:passkey.ceremony.state-codec, version 0}
     )}
     {id passkey.storage, covered_rules (
-        passkey.store
-        passkey.store.backends
-        passkey.store.ceremony-single-use
-        passkey.store.credential-persistence
-        passkey.store.listing-and-renaming
-        passkey.store.records
-        passkey.store.redaction
-        passkey.store.revocation
+        trapezia:def:passkey.store
+        trapezia:def:passkey.store.backends
+        trapezia:req:passkey.store.ceremony-single-use
+        trapezia:req:passkey.store.credential-persistence
+        trapezia:sem:passkey.store.listing-and-renaming
+        trapezia:def:passkey.store.records
+        trapezia:req:passkey.store.redaction
+        trapezia:req:passkey.store.revocation
     ), covered_claims (
-        {impl_name main, rule passkey.store}
-        {impl_name main, rule passkey.store.backends}
-        {impl_name main, rule passkey.store.ceremony-single-use}
-        {impl_name main, rule passkey.store.credential-persistence}
-        {impl_name main, rule passkey.store.listing-and-renaming}
-        {impl_name main, rule passkey.store.records}
-        {impl_name main, rule passkey.store.redaction}
-        {impl_name main, rule passkey.store.revocation}
+        {impl_name main, rule trapezia:def:passkey.store}
+        {impl_name main, rule trapezia:def:passkey.store.backends}
+        {impl_name main, rule trapezia:req:passkey.store.ceremony-single-use}
+        {impl_name main, rule trapezia:req:passkey.store.credential-persistence}
+        {impl_name main, rule trapezia:sem:passkey.store.listing-and-renaming}
+        {impl_name main, rule trapezia:def:passkey.store.records}
+        {impl_name main, rule trapezia:req:passkey.store.redaction}
+        {impl_name main, rule trapezia:req:passkey.store.revocation}
     ), rule_versions_seen (
-        {id passkey.store, version 0}
-        {id passkey.store.backends, version 1}
-        {id passkey.store.ceremony-single-use, version 0}
-        {id passkey.store.credential-persistence, version 0}
-        {id passkey.store.listing-and-renaming, version 0}
-        {id passkey.store.records, version 0}
-        {id passkey.store.redaction, version 0}
-        {id passkey.store.revocation, version 0}
+        {id trapezia:def:passkey.store, version 0}
+        {id trapezia:def:passkey.store.backends, version 1}
+        {id trapezia:req:passkey.store.ceremony-single-use, version 0}
+        {id trapezia:req:passkey.store.credential-persistence, version 0}
+        {id trapezia:sem:passkey.store.listing-and-renaming, version 0}
+        {id trapezia:def:passkey.store.records, version 0}
+        {id trapezia:req:passkey.store.redaction, version 0}
+        {id trapezia:req:passkey.store.revocation, version 0}
     )}
     {id pqc.hash-agility, covered_rules (
-        pqc.hash-agility
+        trapezia:req:pqc.hash-agility
     ), covered_claims (
-        {impl_name main, rule pqc.hash-agility}
+        {impl_name main, rule trapezia:req:pqc.hash-agility}
     ), rule_versions_seen (
-        {id pqc.hash-agility, version 0}
+        {id trapezia:req:pqc.hash-agility, version 0}
     )}
     {id pqc.passkey-agility, covered_rules (
-        pqc.passkey-agility
+        trapezia:req:pqc.passkey-agility
     ), covered_claims (
-        {impl_name main, rule pqc.passkey-agility}
+        {impl_name main, rule trapezia:req:pqc.passkey-agility}
     ), rule_versions_seen (
-        {id pqc.passkey-agility, version 0}
+        {id trapezia:req:pqc.passkey-agility, version 0}
     )}
     {id pqc.tls-hybrid-kex, covered_rules (
-        pqc.tls-hybrid-kex
+        trapezia:req:pqc.tls-hybrid-kex
     ), covered_claims (
-        {impl_name main, rule pqc.tls-hybrid-kex}
+        {impl_name main, rule trapezia:req:pqc.tls-hybrid-kex}
     ), rule_versions_seen (
-        {id pqc.tls-hybrid-kex, version 1}
+        {id trapezia:req:pqc.tls-hybrid-kex, version 1}
     )}
     {id session.core, covered_rules (
-        session.backend
-        session.backend.identifiers
+        trapezia:def:session.backend
+        trapezia:sem:session.backend.identifiers
     ), covered_claims (
-        {impl_name main, rule session.backend}
-        {impl_name main, rule session.backend.identifiers}
+        {impl_name main, rule trapezia:def:session.backend}
+        {impl_name main, rule trapezia:sem:session.backend.identifiers}
     ), rule_versions_seen (
-        {id session.backend, version 1}
-        {id session.backend.identifiers, version 0}
+        {id trapezia:def:session.backend, version 1}
+        {id trapezia:sem:session.backend.identifiers, version 0}
     )}
     {id session.memory, covered_rules (
-        session.memory
-        session.memory.lifecycle
+        trapezia:def:session.memory
+        trapezia:req:session.memory.lifecycle
     ), covered_claims (
-        {impl_name main, rule session.memory}
-        {impl_name main, rule session.memory.lifecycle}
+        {impl_name main, rule trapezia:def:session.memory}
+        {impl_name main, rule trapezia:req:session.memory.lifecycle}
     ), rule_versions_seen (
-        {id session.memory, version 0}
-        {id session.memory.lifecycle, version 0}
+        {id trapezia:def:session.memory, version 0}
+        {id trapezia:req:session.memory.lifecycle, version 0}
     )}
     {id session.postgres, covered_rules (
-        session.postgres
-        session.postgres.digest-storage
-        session.postgres.lifecycle
+        trapezia:def:session.postgres
+        trapezia:req:session.postgres.digest-storage
+        trapezia:req:session.postgres.lifecycle
     ), covered_claims (
-        {impl_name main, rule session.postgres}
-        {impl_name main, rule session.postgres.digest-storage}
-        {impl_name main, rule session.postgres.lifecycle}
+        {impl_name main, rule trapezia:def:session.postgres}
+        {impl_name main, rule trapezia:req:session.postgres.digest-storage}
+        {impl_name main, rule trapezia:req:session.postgres.lifecycle}
     ), rule_versions_seen (
-        {id session.postgres, version 0}
-        {id session.postgres.digest-storage, version 0}
-        {id session.postgres.lifecycle, version 0}
+        {id trapezia:def:session.postgres, version 0}
+        {id trapezia:req:session.postgres.digest-storage, version 0}
+        {id trapezia:req:session.postgres.lifecycle, version 0}
     )}
     {id session.redis, covered_rules (
-        session.redis
-        session.redis.persistence
+        trapezia:def:session.redis
+        trapezia:req:session.redis.persistence
     ), covered_claims (
-        {impl_name main, rule session.redis}
-        {impl_name main, rule session.redis.persistence}
+        {impl_name main, rule trapezia:def:session.redis}
+        {impl_name main, rule trapezia:req:session.redis.persistence}
     ), rule_versions_seen (
-        {id session.redis, version 0}
-        {id session.redis.persistence, version 0}
+        {id trapezia:def:session.redis, version 0}
+        {id trapezia:req:session.redis.persistence, version 0}
     )}
     {id strategy.bankid, covered_rules (
-        bankid.strategy
-        bankid.strategy.lifecycle
-        bankid.strategy.qr-code
+        trapezia:def:bankid.strategy
+        trapezia:req:bankid.strategy.lifecycle
+        trapezia:syn:bankid.strategy.qr-code
     ), covered_claims (
-        {impl_name main, rule bankid.strategy}
-        {impl_name main, rule bankid.strategy.lifecycle}
-        {impl_name main, rule bankid.strategy.qr-code}
+        {impl_name main, rule trapezia:def:bankid.strategy}
+        {impl_name main, rule trapezia:req:bankid.strategy.lifecycle}
+        {impl_name main, rule trapezia:syn:bankid.strategy.qr-code}
     ), rule_versions_seen (
-        {id bankid.strategy, version 1}
-        {id bankid.strategy.lifecycle, version 1}
-        {id bankid.strategy.qr-code, version 1}
+        {id trapezia:def:bankid.strategy, version 1}
+        {id trapezia:req:bankid.strategy.lifecycle, version 1}
+        {id trapezia:syn:bankid.strategy.qr-code, version 1}
     )}
     {id strategy.magic-link, covered_rules (
-        magic-link.strategy
-        magic-link.strategy.consumption-and-lockout
-        magic-link.strategy.generators-and-payload
-        magic-link.strategy.hmac-storage
-        magic-link.strategy.key-and-redaction
+        trapezia:def:magic-link.strategy
+        trapezia:req:magic-link.strategy.consumption-and-lockout
+        trapezia:sem:magic-link.strategy.generators-and-payload
+        trapezia:req:magic-link.strategy.hmac-storage
+        trapezia:req:magic-link.strategy.key-and-redaction
     ), covered_claims (
-        {impl_name main, rule magic-link.strategy}
-        {impl_name main, rule magic-link.strategy.consumption-and-lockout}
-        {impl_name main, rule magic-link.strategy.generators-and-payload}
-        {impl_name main, rule magic-link.strategy.hmac-storage}
-        {impl_name main, rule magic-link.strategy.key-and-redaction}
+        {impl_name main, rule trapezia:def:magic-link.strategy}
+        {impl_name main, rule trapezia:req:magic-link.strategy.consumption-and-lockout}
+        {impl_name main, rule trapezia:sem:magic-link.strategy.generators-and-payload}
+        {impl_name main, rule trapezia:req:magic-link.strategy.hmac-storage}
+        {impl_name main, rule trapezia:req:magic-link.strategy.key-and-redaction}
     ), rule_versions_seen (
-        {id magic-link.strategy, version 0}
-        {id magic-link.strategy.consumption-and-lockout, version 0}
-        {id magic-link.strategy.generators-and-payload, version 1}
-        {id magic-link.strategy.hmac-storage, version 0}
-        {id magic-link.strategy.key-and-redaction, version 0}
+        {id trapezia:def:magic-link.strategy, version 0}
+        {id trapezia:req:magic-link.strategy.consumption-and-lockout, version 0}
+        {id trapezia:sem:magic-link.strategy.generators-and-payload, version 1}
+        {id trapezia:req:magic-link.strategy.hmac-storage, version 0}
+        {id trapezia:req:magic-link.strategy.key-and-redaction, version 0}
     )}
     {id strategy.password, covered_rules (
-        password.strategy
-        password.strategy.hashing
-        password.strategy.input-bounds
-        password.strategy.parameters
+        trapezia:def:password.strategy
+        trapezia:req:password.strategy.hashing
+        trapezia:req:password.strategy.input-bounds
+        trapezia:req:password.strategy.parameters
     ), covered_claims (
-        {impl_name main, rule password.strategy}
-        {impl_name main, rule password.strategy.hashing}
-        {impl_name main, rule password.strategy.input-bounds}
-        {impl_name main, rule password.strategy.parameters}
+        {impl_name main, rule trapezia:def:password.strategy}
+        {impl_name main, rule trapezia:req:password.strategy.hashing}
+        {impl_name main, rule trapezia:req:password.strategy.input-bounds}
+        {impl_name main, rule trapezia:req:password.strategy.parameters}
     ), rule_versions_seen (
-        {id password.strategy, version 1}
-        {id password.strategy.hashing, version 2}
-        {id password.strategy.input-bounds, version 0}
-        {id password.strategy.parameters, version 0}
+        {id trapezia:def:password.strategy, version 1}
+        {id trapezia:req:password.strategy.hashing, version 2}
+        {id trapezia:req:password.strategy.input-bounds, version 0}
+        {id trapezia:req:password.strategy.parameters, version 0}
     )}
     {id web.appauth, covered_rules (
-        web.appauth
-        web.appauth.bearer
-        web.appauth.middleware
+        trapezia:def:web.appauth
+        trapezia:req:web.appauth.bearer
+        trapezia:req:web.appauth.middleware
     ), covered_claims (
-        {impl_name main, rule web.appauth}
-        {impl_name main, rule web.appauth.bearer}
-        {impl_name main, rule web.appauth.middleware}
+        {impl_name main, rule trapezia:def:web.appauth}
+        {impl_name main, rule trapezia:req:web.appauth.bearer}
+        {impl_name main, rule trapezia:req:web.appauth.middleware}
     ), rule_versions_seen (
-        {id web.appauth, version 1}
-        {id web.appauth.bearer, version 0}
-        {id web.appauth.middleware, version 0}
+        {id trapezia:def:web.appauth, version 1}
+        {id trapezia:req:web.appauth.bearer, version 0}
+        {id trapezia:req:web.appauth.middleware, version 0}
     )}
     {id web.session, covered_rules (
-        web.cookie
-        web.cookie.attributes
-        web.session
-        web.session.bearer
-        web.session.resolution
-        web.session.sliding
+        trapezia:def:web.cookie
+        trapezia:req:web.cookie.attributes
+        trapezia:def:web.session
+        trapezia:syn:web.session.bearer
+        trapezia:req:web.session.resolution
+        trapezia:req:web.session.sliding
     ), covered_claims (
-        {impl_name main, rule web.cookie}
-        {impl_name main, rule web.cookie.attributes}
-        {impl_name main, rule web.session}
-        {impl_name main, rule web.session.bearer}
-        {impl_name main, rule web.session.resolution}
-        {impl_name main, rule web.session.sliding}
+        {impl_name main, rule trapezia:def:web.cookie}
+        {impl_name main, rule trapezia:req:web.cookie.attributes}
+        {impl_name main, rule trapezia:def:web.session}
+        {impl_name main, rule trapezia:syn:web.session.bearer}
+        {impl_name main, rule trapezia:req:web.session.resolution}
+        {impl_name main, rule trapezia:req:web.session.sliding}
     ), rule_versions_seen (
-        {id web.cookie, version 0}
-        {id web.cookie.attributes, version 0}
-        {id web.session, version 0}
-        {id web.session.bearer, version 0}
-        {id web.session.resolution, version 0}
-        {id web.session.sliding, version 0}
+        {id trapezia:def:web.cookie, version 0}
+        {id trapezia:req:web.cookie.attributes, version 0}
+        {id trapezia:def:web.session, version 0}
+        {id trapezia:syn:web.session.bearer, version 0}
+        {id trapezia:req:web.session.resolution, version 0}
+        {id trapezia:req:web.session.sliding, version 0}
     )}
 )
 

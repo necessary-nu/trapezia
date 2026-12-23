@@ -876,4 +876,52 @@ children (
             }
         )
     }
+
+    {
+        id fdb
+        title "FoundationDB storage backend"
+        kind @feat
+        children (
+            {
+                id fdb.feature-gate-postgres
+                title "Feature-gate PostgreSQL (pgorm) backend for FDB-only builds"
+                kind @refactor
+            }
+
+            {
+                id fdb.subspace
+                title "FDB subspace layout, tuple encoding, and transactional wrapper"
+                kind @feat
+                deps (fdb.feature-gate-postgres)
+            }
+
+            {
+                id fdb.sessions
+                title "FDB SessionBackend with expiry index and stale-session sweep"
+                kind @feat
+                deps (fdb.subspace)
+            }
+
+            {
+                id fdb.users-and-passwords
+                title "FDB UserStore, PasswordStore, and transactional variants"
+                kind @feat
+                deps (fdb.subspace)
+            }
+
+            {
+                id fdb.passkey-and-oauth
+                title "FDB PasskeyStore, CeremonyStore, LoginFlowStore, and GitHubIdentityStore"
+                kind @feat
+                deps (fdb.subspace)
+            }
+
+            {
+                id fdb.conformance
+                title "Live FDB integration tests and backend parity suite"
+                kind @test
+                deps (fdb.sessions fdb.users-and-passwords fdb.passkey-and-oauth)
+            }
+        )
+    }
 )
