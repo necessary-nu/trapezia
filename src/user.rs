@@ -1,3 +1,4 @@
+#[cfg(feature = "postgres")]
 pub(crate) mod postgres;
 
 use async_trait::async_trait;
@@ -8,9 +9,11 @@ use crate::username::{Username, UsernameType};
 #[nova::newtype(serde, copy, new)]
 pub type UserId = uuid::Uuid;
 
+#[cfg(feature = "postgres")]
 crate::postgres::impl_pgorm_uuid_newtype!(UserId);
 
 // [spec:trapezia:def:user.identity+1]
+#[cfg(feature = "postgres")]
 pub type PgUsers<U> = postgres::Backend<U>;
 
 /// A new identity. Authentication credentials are enrolled separately.

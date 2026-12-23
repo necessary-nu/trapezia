@@ -1,16 +1,20 @@
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
+#[cfg(feature = "postgres")]
 use pgorm::{Connection, ConnectionMut, DatabasePool, Row, SqlError, Transact};
 
 use super::{GitHubUser, GitHubUserId};
+use crate::user::UserId;
+#[cfg(feature = "postgres")]
 use crate::{
     postgres::{
         chrono_to_jiff, jiff_to_chrono, map_tx_error, quote_identifier, TimestampConversionError,
     },
-    user::{NewUser, PgUsers, User, UserId, UserStoreTransactional},
+    user::{NewUser, PgUsers, User, UserStoreTransactional},
     username::UsernameType,
 };
 
+#[cfg(feature = "postgres")]
 const COLUMNS: &str = "github_user_id, user_id, login, linked_at, last_login_at";
 
 /// The link between a GitHub account and a trapezia user. `login` is only the last one seen:
@@ -66,16 +70,19 @@ pub enum IdentityError {
     #[error("the GitHub login is not a valid username")]
     InvalidUsername,
 
+    #[cfg(feature = "postgres")]
     #[error("pgorm error")]
     Pgorm(#[from] pgorm::Error),
 }
 
+#[cfg(feature = "postgres")]
 impl From<pgorm::PostgresError> for IdentityError {
     fn from(error: pgorm::PostgresError) -> Self {
         Self::Pgorm(error.into())
     }
 }
 
+#[cfg(feature = "postgres")]
 impl From<TimestampConversionError> for IdentityError {
     fn from(error: TimestampConversionError) -> Self {
         Self::Pgorm(error.into_pgorm())
@@ -84,6 +91,7 @@ impl From<TimestampConversionError> for IdentityError {
 
 /// A unique violation means the GitHub account or the user already has a link.
 // [spec:trapezia:req:github.identity.persistence]
+#[cfg(feature = "postgres")]
 impl From<pgorm::Error> for LinkFailure {
     fn from(error: pgorm::Error) -> Self {
         match error.sql_error() {
@@ -93,8 +101,10 @@ impl From<pgorm::Error> for LinkFailure {
     }
 }
 
+#[cfg(feature = "postgres")]
 struct LinkFailure(IdentityError);
 
+#[cfg(feature = "postgres")]
 impl From<pgorm::PostgresError> for LinkFailure {
     fn from(error: pgorm::PostgresError) -> Self {
         pgorm::Error::from(error).into()
@@ -102,12 +112,14 @@ impl From<pgorm::PostgresError> for LinkFailure {
 }
 
 // [spec:trapezia:def:github.identity]
+#[cfg(feature = "postgres")]
 #[derive(Clone)]
 pub struct PgGitHubIdentities {
     pool: DatabasePool,
     table: String,
 }
 
+#[cfg(feature = "postgres")]
 impl PgGitHubIdentities {
     // [spec:trapezia:def:github.identity]
     pub fn new(pool: DatabasePool, table_name: &str) -> Self {
@@ -176,6 +188,7 @@ impl PgGitHubIdentities {
 }
 
 // [spec:trapezia:req:github.identity.persistence]
+#[cfg(feature = "postgres")]
 async fn insert_identity(
     conn: &impl ConnectionMut,
     table: &str,
@@ -196,6 +209,7 @@ async fn insert_identity(
 }
 
 // [spec:trapezia:def:github.identity]
+#[cfg(feature = "postgres")]
 fn decode_identity(row: &Row) -> Result<GitHubIdentity, IdentityError> {
     let github_user_id = GitHubUserId::new(row.try_get(0)?).ok_or_else(|| {
         IdentityError::Pgorm(pgorm::Error::Conversion {
@@ -213,6 +227,7 @@ fn decode_identity(row: &Row) -> Result<GitHubIdentity, IdentityError> {
     })
 }
 
+#[cfg(feature = "postgres")]
 #[async_trait]
 impl GitHubIdentityStore for PgGitHubIdentities {
     type Error = IdentityError;
@@ -286,7 +301,7 @@ impl GitHubIdentityStore for PgGitHubIdentities {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "postgres"))]
 mod tests {
     use super::*;
     use crate::username::{ascii::AsciiUsername, email::EmailUsername};

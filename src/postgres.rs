@@ -8,11 +8,7 @@ pub use rustls;
 pub fn pqc_client_config(
     roots: rustls::RootCertStore,
 ) -> Result<rustls::ClientConfig, rustls::Error> {
-    let provider = std::sync::Arc::new(rustls::crypto::aws_lc_rs::default_provider());
-    Ok(rustls::ClientConfig::builder_with_provider(provider)
-        .with_protocol_versions(&[&rustls::version::TLS13])?
-        .with_root_certificates(roots)
-        .with_no_client_auth())
+    crate::pqc_client_config(roots)
 }
 
 /// Builds a `pgorm`-compatible TLS connector enforcing TLS 1.3 with `aws-lc-rs` hybrid ML-KEM

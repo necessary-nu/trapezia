@@ -886,6 +886,22 @@ children (
                 id fdb.feature-gate-postgres
                 title "Feature-gate PostgreSQL (pgorm) backend for FDB-only builds"
                 kind @refactor
+                sealed true
+                log (
+                    {
+                        at 2026-12-23T22:02:34.464738Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-23T22:16:35.335341Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
             }
 
             {

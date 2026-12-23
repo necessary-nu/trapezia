@@ -1,4 +1,4 @@
-#![cfg(feature = "passkey")]
+#![cfg(all(feature = "passkey", feature = "postgres"))]
 
 use chrono::{Duration, Utc};
 use pgorm::Connection;

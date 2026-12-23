@@ -1,3 +1,5 @@
+#![cfg(feature = "postgres")]
+
 use chrono::{Duration, Utc};
 use pgorm::Connection;
 use serde::{Deserialize, Serialize};

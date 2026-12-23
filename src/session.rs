@@ -5,17 +5,20 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 pub mod memory;
+#[cfg(feature = "postgres")]
 pub mod postgres;
 #[cfg(feature = "redis")]
 pub mod redis;
 
 // [spec:trapezia:def:session.postgres]
+#[cfg(feature = "postgres")]
 pub type PgSessions<D> = postgres::Backend<D>;
 
 // [spec:trapezia:def:session.backend+1]
 #[nova::newtype(serde, copy)]
 pub type PasswordResetId = uuid::Uuid;
 
+#[cfg(feature = "postgres")]
 crate::postgres::impl_pgorm_uuid_newtype!(PasswordResetId);
 
 // [spec:trapezia:sem:session.backend.identifiers]
@@ -57,6 +60,7 @@ pub trait SessionBackend: Send + Sync {
 #[nova::newtype(serde, copy)]
 pub type SessionId = uuid::Uuid;
 
+#[cfg(feature = "postgres")]
 crate::postgres::impl_pgorm_uuid_newtype!(SessionId);
 
 // [spec:trapezia:sem:session.backend.identifiers]

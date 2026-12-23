@@ -1,4 +1,4 @@
-#![cfg(feature = "github")]
+#![cfg(all(feature = "github", feature = "postgres"))]
 
 use chrono::{Duration, Utc};
 use pgorm::Connection;

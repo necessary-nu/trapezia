@@ -42,6 +42,7 @@ macro_rules! impl_session_record {
 }
 
 impl_session_record!(session::memory::Session<D>);
+#[cfg(feature = "postgres")]
 impl_session_record!(session::postgres::Session<D>);
 #[cfg(feature = "redis")]
 impl_session_record!(session::redis::Session<D>);
@@ -54,6 +55,7 @@ impl SessionLookupError for session::memory::Error {
 }
 
 // [spec:trapezia:def:web.session]
+#[cfg(feature = "postgres")]
 impl SessionLookupError for session::postgres::Error {
     fn is_not_found(&self) -> bool {
         matches!(self, Self::NotFound)

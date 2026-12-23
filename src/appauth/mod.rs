@@ -1,3 +1,4 @@
+#[cfg(feature = "postgres")]
 pub mod postgres;
 
 use std::collections::BTreeSet;
@@ -14,6 +15,7 @@ use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 
 // [spec:trapezia:def:appauth.postgres+1]
+#[cfg(feature = "postgres")]
 pub use postgres::{Manager as PgManager, Verifier as PgVerifier};
 
 // [spec:trapezia:req:pqc.hash-agility]
@@ -21,6 +23,7 @@ const TOKEN_PREFIX: &str = "trapezia_app";
 // [spec:trapezia:req:pqc.hash-agility]
 const TOKEN_VERSION: &str = "v1";
 // [spec:trapezia:req:pqc.hash-agility]
+#[cfg(feature = "postgres")]
 pub(crate) const DIGEST_ALGORITHM_SHA256_V1: &str = "sha256-v1";
 // [spec:trapezia:req:pqc.hash-agility]
 const TOKEN_SECRET_BYTES: usize = 32;
@@ -44,12 +47,14 @@ const MAX_SCOPES: usize = 64;
 #[nova::newtype(serde, copy, new)]
 pub type AppAuthId = uuid::Uuid;
 
+#[cfg(feature = "postgres")]
 crate::postgres::impl_pgorm_uuid_newtype!(AppAuthId);
 
 // [spec:trapezia:def:appauth.token+1]
 #[nova::newtype(serde, copy, new)]
 pub type CredentialId = uuid::Uuid;
 
+#[cfg(feature = "postgres")]
 crate::postgres::impl_pgorm_uuid_newtype!(CredentialId);
 
 // [spec:trapezia:def:appauth.token+1]
@@ -184,6 +189,7 @@ impl Authorization {
                 .all(|scope| self.scopes.contains(scope))
     }
 
+    #[cfg(feature = "postgres")]
     pub(crate) fn from_stored(
         audience: String,
         tenant: Option<String>,
@@ -457,14 +463,17 @@ pub struct CreatedCredential {
 }
 
 // [spec:trapezia:def:appauth.token+1]
+#[doc(hidden)]
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) struct TokenDigest([u8; 32]);
+pub struct TokenDigest([u8; 32]);
 
 impl TokenDigest {
+    #[cfg(feature = "postgres")]
     pub(crate) fn from_bytes(bytes: [u8; 32]) -> Self {
         Self(bytes)
     }
 
+    #[cfg(feature = "postgres")]
     pub(crate) fn as_bytes(&self) -> &[u8; 32] {
         &self.0
     }
@@ -494,14 +503,14 @@ impl std::fmt::Debug for TokenDigest {
 #[doc(hidden)]
 #[derive(Clone)]
 pub struct StoredApplication {
-    pub(crate) app_auth: AppAuth,
+    pub app_auth: AppAuth,
 }
 
 #[doc(hidden)]
 #[derive(Clone)]
 pub struct StoredCredentialInput {
-    pub(crate) credential: AppCredential,
-    pub(crate) token_digest: TokenDigest,
+    pub credential: AppCredential,
+    pub token_digest: TokenDigest,
 }
 
 #[doc(hidden)]
@@ -1306,30 +1315,34 @@ mod tests {
             Err(ValidationError::InvalidAuthorizationComponent { field: "scope" })
         ));
 
-        let app_id = AppAuthId::new(uuid::Uuid::new_v4());
-        let mut buf = pgorm::types::private::BytesMut::new();
-        pgorm::types::ToSql::to_sql(&app_id, &pgorm::types::Type::UUID, &mut buf).unwrap();
-        assert_eq!(
-            <AppAuthId as pgorm::types::FromSql>::from_sql(&pgorm::types::Type::UUID, &buf)
-                .unwrap(),
-            app_id
-        );
-        assert_eq!(
-            <AppAuthId as pgorm::pgorm_query::ValueType>::from_value(app_id.into()).unwrap(),
-            app_id
-        );
+        #[cfg(feature = "postgres")]
+        {
+            let app_id = AppAuthId::new(uuid::Uuid::new_v4());
+            let mut buf = pgorm::types::private::BytesMut::new();
+            pgorm::types::ToSql::to_sql(&app_id, &pgorm::types::Type::UUID, &mut buf).unwrap();
+            assert_eq!(
+                <AppAuthId as pgorm::types::FromSql>::from_sql(&pgorm::types::Type::UUID, &buf)
+                    .unwrap(),
+                app_id
+            );
+            assert_eq!(
+                <AppAuthId as pgorm::pgorm_query::ValueType>::from_value(app_id.into()).unwrap(),
+                app_id
+            );
 
-        let cred_id = CredentialId::new(uuid::Uuid::new_v4());
-        buf.clear();
-        pgorm::types::ToSql::to_sql(&cred_id, &pgorm::types::Type::UUID, &mut buf).unwrap();
-        assert_eq!(
-            <CredentialId as pgorm::types::FromSql>::from_sql(&pgorm::types::Type::UUID, &buf)
-                .unwrap(),
-            cred_id
-        );
-        assert_eq!(
-            <CredentialId as pgorm::pgorm_query::ValueType>::from_value(cred_id.into()).unwrap(),
-            cred_id
-        );
+            let cred_id = CredentialId::new(uuid::Uuid::new_v4());
+            buf.clear();
+            pgorm::types::ToSql::to_sql(&cred_id, &pgorm::types::Type::UUID, &mut buf).unwrap();
+            assert_eq!(
+                <CredentialId as pgorm::types::FromSql>::from_sql(&pgorm::types::Type::UUID, &buf)
+                    .unwrap(),
+                cred_id
+            );
+            assert_eq!(
+                <CredentialId as pgorm::pgorm_query::ValueType>::from_value(cred_id.into())
+                    .unwrap(),
+                cred_id
+            );
+        }
     }
 }

@@ -13,6 +13,7 @@ use std::{
 use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use chrono::{DateTime, Duration, Utc};
+#[cfg(feature = "postgres")]
 use pgorm::{Connection, DatabasePool, Row, Transact};
 use rand::{rand_core::UnwrapErr, rngs::SysRng, Rng};
 use secrecy::{ExposeSecret, SecretString};
@@ -26,13 +27,12 @@ use webauthn_rs::prelude::{
     WebauthnBuilder,
 };
 
-use crate::{
-    postgres::{
-        chrono_to_jiff, jiff_to_chrono, map_tx_error, option_jiff_to_chrono, quote_identifier,
-        TimestampConversionError,
-    },
-    user::UserId,
+#[cfg(feature = "postgres")]
+use crate::postgres::{
+    chrono_to_jiff, jiff_to_chrono, map_tx_error, option_jiff_to_chrono, quote_identifier,
+    TimestampConversionError,
 };
+use crate::user::UserId;
 
 // [spec:trapezia:req:pqc.passkey-agility]
 const SERIALIZATION_FORMAT: i16 = 1;
@@ -53,6 +53,7 @@ type BoxError = Box<dyn std::error::Error + Send + Sync + 'static>;
 #[nova::newtype(serde, copy, new)]
 pub type PasskeyId = uuid::Uuid;
 
+#[cfg(feature = "postgres")]
 crate::postgres::impl_pgorm_uuid_newtype!(PasskeyId);
 
 // [spec:trapezia:def:passkey.ceremony]
@@ -62,6 +63,7 @@ pub enum CeremonyKind {
     Authentication,
 }
 
+#[cfg(feature = "postgres")]
 impl CeremonyKind {
     fn as_str(self) -> &'static str {
         match self {
@@ -1039,6 +1041,7 @@ fn decode_passkey(record: &StoredPasskey) -> Result<Passkey, Error> {
 
 /// PostgreSQL implementation for both durable credentials and single-use ceremony state.
 // [spec:trapezia:def:passkey.store.backends+1]
+#[cfg(feature = "postgres")]
 #[derive(Clone)]
 pub struct PgPasskeys {
     pool: DatabasePool,
@@ -1047,6 +1050,7 @@ pub struct PgPasskeys {
     ceremonies_table: String,
 }
 
+#[cfg(feature = "postgres")]
 impl PgPasskeys {
     // [spec:trapezia:req:passkey.store.credential-persistence]
     pub fn new(
@@ -1065,10 +1069,12 @@ impl PgPasskeys {
 }
 
 // [spec:trapezia:def:passkey.store.backends+1]
+#[cfg(feature = "postgres")]
 #[derive(Debug, thiserror::Error)]
 #[error("postgres passkey store error")]
 pub struct PgError(#[from] pgorm::Error);
 
+#[cfg(feature = "postgres")]
 impl From<pgorm::PostgresError> for PgError {
     fn from(error: pgorm::PostgresError) -> Self {
         Self(error.into())
@@ -1076,6 +1082,7 @@ impl From<pgorm::PostgresError> for PgError {
 }
 
 // [spec:trapezia:req:passkey.store.ceremony-single-use]
+#[cfg(feature = "postgres")]
 #[async_trait]
 impl CeremonyStore for PgPasskeys {
     type Error = PgError;
@@ -1152,6 +1159,7 @@ impl CeremonyStore for PgPasskeys {
 }
 
 // [spec:trapezia:req:passkey.store.credential-persistence]
+#[cfg(feature = "postgres")]
 fn decode_stored_passkey(row: &Row) -> Result<StoredPasskey, PgError> {
     let created_at = jiff_to_chrono(row.try_get::<_, jiff::Timestamp>("created_at")?)
         .map_err(TimestampConversionError::into_pgorm)?;
@@ -1171,6 +1179,7 @@ fn decode_stored_passkey(row: &Row) -> Result<StoredPasskey, PgError> {
     })
 }
 
+#[cfg(feature = "postgres")]
 #[async_trait]
 impl PasskeyStore for PgPasskeys {
     type Error = PgError;

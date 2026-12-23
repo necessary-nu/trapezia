@@ -17,14 +17,17 @@ use reqwest::{header, Method, RequestBuilder, StatusCode};
 use secrecy::{ExposeSecret, SecretString};
 use serde::{de::DeserializeOwned, Deserialize, Deserializer, Serialize};
 
-pub use crate::postgres::rustls::RootCertStore;
 pub use app::{GitHubApp, GitHubAppConfig, MembershipState, TeamMembership, TeamRole};
 pub use flow::{
-    LoginFlowStore, MemoryLoginFlowError, MemoryLoginFlowStore, NewLoginFlow, PgLoginFlowError,
-    PgLoginFlows, StoredLoginFlow,
+    LoginFlowStore, MemoryLoginFlowError, MemoryLoginFlowStore, NewLoginFlow, StoredLoginFlow,
 };
-pub use identity::{GitHubIdentity, GitHubIdentityStore, IdentityError, PgGitHubIdentities};
+#[cfg(feature = "postgres")]
+pub use flow::{PgLoginFlowError, PgLoginFlows};
+#[cfg(feature = "postgres")]
+pub use identity::PgGitHubIdentities;
+pub use identity::{GitHubIdentity, GitHubIdentityStore, IdentityError};
 pub use oauth::{DeviceLogin, DevicePoll, GitHubLogin, GitHubOAuth, LoginBinding, LoginStart};
+pub use rustls::RootCertStore;
 
 const USER_AGENT: &str = concat!("trapezia/", env!("CARGO_PKG_VERSION"));
 const API_VERSION: &str = "2022-11-28";
@@ -294,7 +297,7 @@ impl Transport {
         let roots = roots.unwrap_or_else(|| RootCertStore {
             roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
         });
-        let tls = crate::postgres::pqc_client_config(roots)
+        let tls = crate::pqc_client_config(roots)
             .map_err(|_| Error::InvalidConfiguration("TLS client"))?;
         let client = reqwest::Client::builder()
             .use_preconfigured_tls(tls)

@@ -15,10 +15,10 @@ base64 = "0.23.1"
 chrono = { version = "0.4.45", features = ["serde"] }
 deadpool-redis = { version = "0.23.1", optional = true }
 hmac = { version = "0.13.0" }
-jiff = { version = "1.1.0", default-features = false, features = ["std"] }
+jiff = { version = "1.1.0", default-features = false, features = ["std"], optional = true }
 nova = "0.5.4"
-pgorm = { git = "https://github.com/necessary-nu/pgorm", rev = "f1f723115427604d59349be5f67d42f251e67569" }
-pgorm-driver-rustls = { git = "https://github.com/necessary-nu/pgorm", rev = "f1f723115427604d59349be5f67d42f251e67569", default-features = false, features = ["aws-lc-rs", "webpki-roots"] }
+pgorm = { git = "https://github.com/necessary-nu/pgorm", rev = "f1f723115427604d59349be5f67d42f251e67569", optional = true }
+pgorm-driver-rustls = { git = "https://github.com/necessary-nu/pgorm", rev = "f1f723115427604d59349be5f67d42f251e67569", default-features = false, features = ["aws-lc-rs", "webpki-roots"], optional = true }
 poem = { version = "3.1.12", default-features = false, optional = true }
 rand = "0.10.5"
 redis = { version = "1.8.4", default-features = false, features = ["tokio-comp", "script"], optional = true }
@@ -46,12 +46,17 @@ tokio-rustls = { version = "0.26.4", default-features = false, features = ["aws-
 webauthn-authenticator-rs = { version = "0.6.3", features = ["softpasskey"] }
 
 [features]
-default = []
+default = ["postgres"]
+postgres = ["dep:jiff", "dep:pgorm", "dep:pgorm-driver-rustls"]
 bankid = ["dep:bankid"]
 github = ["dep:aws-lc-rs", "dep:reqwest"]
 redis = ["dep:deadpool-redis", "dep:redis"]
 passkey = ["dep:webauthn-rs"]
 poem = ["dep:poem"]
+
+[[example]]
+name = "makeuser"
+required-features = ["postgres"]
 
 [[test]]
 name = "bankid"

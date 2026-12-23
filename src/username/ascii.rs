@@ -25,6 +25,7 @@ pub enum TryIntoAsciiUsernameError {
 #[serde(try_from = "String")]
 pub struct AsciiUsername(String);
 
+#[cfg(feature = "postgres")]
 crate::postgres::impl_pgorm_validated_str_newtype!(AsciiUsername);
 
 // [spec:trapezia:def:username.type]

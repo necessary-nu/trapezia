@@ -23,6 +23,7 @@ pub enum TryIntoEmailUsernameError {
 #[serde(try_from = "String")]
 pub struct EmailUsername(String);
 
+#[cfg(feature = "postgres")]
 crate::postgres::impl_pgorm_validated_str_newtype!(EmailUsername);
 
 // [spec:trapezia:def:username.type]

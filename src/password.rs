@@ -1,13 +1,15 @@
 //! Password credentials, deliberately separate from user identities.
 
 use async_trait::async_trait;
+#[cfg(feature = "postgres")]
 use pgorm::{Connection, ConnectionMut, DatabasePool, DatabaseTransaction, Transact};
 use secrecy::{ExposeSecret, SecretString};
 
+use crate::user::UserId;
+#[cfg(feature = "postgres")]
 use crate::{
     postgres::{map_tx_error, quote_identifier},
     strategy::password::Strategy,
-    user::UserId,
 };
 
 // [spec:trapezia:def:password.store+1]
@@ -17,6 +19,23 @@ pub struct PasswordCredential {
     password_hash: SecretString,
 }
 
+impl PasswordCredential {
+    pub fn new(user_id: UserId, password_hash: SecretString) -> Self {
+        Self {
+            user_id,
+            password_hash,
+        }
+    }
+
+    pub fn verify_with<S: crate::strategy::password::Strategy>(
+        &self,
+        strategy: &S,
+        password: &str,
+    ) -> Result<bool, crate::strategy::password::Error> {
+        strategy.verify_password(self.password_hash.expose_secret(), password)
+    }
+}
+
 // [spec:trapezia:def:password.store+1]
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -24,10 +43,12 @@ pub enum Error {
     InvalidPassword,
     #[error("password error")]
     Password(#[from] crate::strategy::password::Error),
+    #[cfg(feature = "postgres")]
     #[error("pgorm error")]
     Pgorm(#[from] pgorm::Error),
 }
 
+#[cfg(feature = "postgres")]
 impl From<pgorm::PostgresError> for Error {
     fn from(error: pgorm::PostgresError) -> Self {
         Self::Pgorm(error.into())
@@ -59,12 +80,14 @@ pub trait PasswordStoreTransactional<'a>: PasswordStore {
 }
 
 // [spec:trapezia:def:password.store+1]
+#[cfg(feature = "postgres")]
 pub struct PgPasswords<S: Strategy> {
     pool: DatabasePool,
     table_name: String,
     strategy: S,
 }
 
+#[cfg(feature = "postgres")]
 impl<S: Strategy> PgPasswords<S> {
     // [spec:trapezia:req:password.store.lifecycle]
     pub fn new(pool: DatabasePool, table_name: &str, strategy: S) -> Self {
@@ -112,6 +135,7 @@ impl<S: Strategy> PgPasswords<S> {
     }
 }
 
+#[cfg(feature = "postgres")]
 #[async_trait]
 impl<'a, S: Strategy> PasswordStoreTransactional<'a> for PgPasswords<S> {
     type Tx = DatabaseTransaction<'a>;
@@ -127,6 +151,7 @@ impl<'a, S: Strategy> PasswordStoreTransactional<'a> for PgPasswords<S> {
     }
 }
 
+#[cfg(feature = "postgres")]
 #[async_trait]
 impl<S: Strategy> PasswordStore for PgPasswords<S> {
     type Error = Error;

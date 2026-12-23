@@ -1,3 +1,5 @@
+#![cfg(feature = "postgres")]
+
 use pgorm::{Connection, Transact};
 use trapezia::{
     password::{Error, PasswordStore, PasswordStoreTransactional, PgPasswords},

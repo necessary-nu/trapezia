@@ -7,6 +7,7 @@ use aws_lc_rs::{
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use chrono::{DateTime, Duration, Utc};
 use reqwest::{Method, StatusCode};
+use rustls::pki_types::{pem::PemObject, PrivateKeyDer};
 use secrecy::{ExposeSecret, SecretString};
 use serde::Deserialize;
 
@@ -14,10 +15,7 @@ use super::{
     endpoint_url, is_valid_client_id, is_valid_name_segment, validate_endpoints, Error,
     GitHubEndpoints, GitHubUser, GitHubUserId, Reply, RootCertStore, Transport, Url,
 };
-use crate::{
-    appauth::{Clock, SystemClock},
-    postgres::rustls::pki_types::{pem::PemObject, PrivateKeyDer},
-};
+use crate::appauth::{Clock, SystemClock};
 
 const MIN_KEY_BITS: usize = 2048;
 const JWT_BACKDATE_SECONDS: i64 = 60;

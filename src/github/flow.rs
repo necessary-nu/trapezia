@@ -6,11 +6,15 @@ use std::{
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
+#[cfg(feature = "postgres")]
 use pgorm::{Connection, DatabasePool};
-use secrecy::{ExposeSecret, SecretString};
+#[cfg(feature = "postgres")]
+use secrecy::ExposeSecret;
+use secrecy::SecretString;
 use subtle::ConstantTimeEq;
 
 use super::LoginBinding;
+#[cfg(feature = "postgres")]
 use crate::postgres::{chrono_to_jiff, quote_identifier, TimestampConversionError};
 
 // [spec:trapezia:def:github.login.store]
@@ -147,12 +151,14 @@ impl LoginFlowStore for MemoryLoginFlowStore {
 }
 
 // [spec:trapezia:def:github.login.store]
+#[cfg(feature = "postgres")]
 #[derive(Clone)]
 pub struct PgLoginFlows {
     pool: DatabasePool,
     table: String,
 }
 
+#[cfg(feature = "postgres")]
 impl PgLoginFlows {
     pub fn new(pool: DatabasePool, table_name: &str) -> Self {
         Self {
@@ -163,10 +169,12 @@ impl PgLoginFlows {
 }
 
 // [spec:trapezia:def:github.login.store]
+#[cfg(feature = "postgres")]
 #[derive(Debug, thiserror::Error)]
 #[error("postgres login flow store error")]
 pub struct PgLoginFlowError(#[from] pgorm::Error);
 
+#[cfg(feature = "postgres")]
 impl From<pgorm::PostgresError> for PgLoginFlowError {
     fn from(error: pgorm::PostgresError) -> Self {
         Self(error.into())
@@ -174,6 +182,7 @@ impl From<pgorm::PostgresError> for PgLoginFlowError {
 }
 
 // [spec:trapezia:req:github.login.single-use]
+#[cfg(feature = "postgres")]
 #[async_trait]
 impl LoginFlowStore for PgLoginFlows {
     type Error = PgLoginFlowError;

@@ -1,3 +1,5 @@
+#![cfg(feature = "postgres")]
+
 use chrono::{DateTime, Duration, Utc};
 use pgorm::Connection;
 use trapezia::appauth::{
