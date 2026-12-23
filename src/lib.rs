@@ -1,4 +1,6 @@
 pub mod appauth;
+#[cfg(feature = "fdb")]
+pub mod fdb;
 #[cfg(feature = "github")]
 pub mod github;
 #[cfg(feature = "passkey")]

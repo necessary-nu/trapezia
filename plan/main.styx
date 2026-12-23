@@ -909,6 +909,22 @@ children (
                 title "FDB subspace layout, tuple encoding, and transactional wrapper"
                 kind @feat
                 deps (fdb.feature-gate-postgres)
+                sealed true
+                log (
+                    {
+                        at 2026-12-23T22:20:50.96161Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-23T22:24:16.937993Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
             }
 
             {
