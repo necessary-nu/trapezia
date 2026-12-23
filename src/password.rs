@@ -1,5 +1,8 @@
 //! Password credentials, deliberately separate from user identities.
 
+#[cfg(feature = "fdb")]
+pub mod fdb;
+
 use async_trait::async_trait;
 #[cfg(feature = "postgres")]
 use pgorm::{Connection, ConnectionMut, DatabasePool, DatabaseTransaction, Transact};
@@ -46,7 +49,13 @@ pub enum Error {
     #[cfg(feature = "postgres")]
     #[error("pgorm error")]
     Pgorm(#[from] pgorm::Error),
+    #[cfg(feature = "fdb")]
+    #[error("FoundationDB error: {0}")]
+    Fdb(#[from] crate::fdb::FdbError),
 }
+
+#[cfg(feature = "fdb")]
+pub type FdbPasswords<S> = fdb::Backend<S>;
 
 #[cfg(feature = "postgres")]
 impl From<pgorm::PostgresError> for Error {

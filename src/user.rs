@@ -1,3 +1,5 @@
+#[cfg(feature = "fdb")]
+pub mod fdb;
 #[cfg(feature = "postgres")]
 pub(crate) mod postgres;
 
@@ -11,6 +13,9 @@ pub type UserId = uuid::Uuid;
 
 #[cfg(feature = "postgres")]
 crate::postgres::impl_pgorm_uuid_newtype!(UserId);
+
+#[cfg(feature = "fdb")]
+pub type FdbUsers<U> = fdb::Backend<U>;
 
 // [spec:trapezia:def:user.identity+1]
 #[cfg(feature = "postgres")]
