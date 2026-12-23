@@ -8,10 +8,13 @@
 //! verifies.
 
 use trapezia::strategy::passkey::{
-    Error, Passkey, PasskeyConfig, PasskeyProperties, PasskeyStrategy, PasskeyUser,
-    PublicKeyCredential, RegisterPublicKeyCredential, RequestChallengeResponse, Url, Uuid,
+    android_app_origin, Error, Passkey, PasskeyConfig, PasskeyProperties, PasskeyStrategy,
+    PasskeyUser, PublicKeyCredential, RegisterPublicKeyCredential, RequestChallengeResponse, Url,
+    Uuid,
 };
-use webauthn_authenticator_rs::{prelude::WebauthnAuthenticator, softpasskey::SoftPasskey};
+use webauthn_authenticator_rs::{
+    prelude::WebauthnAuthenticator, softpasskey::SoftPasskey, AuthenticatorBackend,
+};
 use webauthn_rs_proto::{
     AllowCredentials, CredProps, Mediation, ResidentKeyRequirement, UserVerificationPolicy,
 };
@@ -28,6 +31,7 @@ fn strategy() -> PasskeyStrategy {
         rp_id: "gumba.se".into(),
         rp_name: Some("Gumba".into()),
         origins: vec![url(APP), url(CLI)],
+        android_apps: Vec::new(),
         timeout: None,
     })
     .unwrap()
@@ -238,6 +242,121 @@ fn origins_outside_the_accepted_set_are_refused() {
             strategy.finish_authentication(&assertion, state, std::slice::from_ref(&passkey)),
             Err(Error::OriginNotAccepted)
         ));
+    }
+}
+
+/// The certificate digest in Google's own example of an assetlinks.json, 14:6D:E9:83:…:44:E5
+/// (https://developer.android.com/training/app-links/configure-assetlinks).
+const CERTIFICATE: [u8; 32] = [
+    0x14, 0x6D, 0xE9, 0x83, 0xC5, 0x73, 0x06, 0x50, 0xD8, 0xEE, 0xB9, 0x95, 0x2F, 0x34, 0xFC, 0x64,
+    0x16, 0xA0, 0x83, 0x42, 0xE6, 0x1D, 0xBE, 0xA8, 0x8A, 0x04, 0x96, 0xB2, 0x3F, 0xCF, 0x44, 0xE5,
+];
+const ANDROID: &str = "android:apk-key-hash:FG3pg8VzBlDY7rmVLzT8ZBagg0LmHb6oigSWsj_PROU";
+
+fn strategy_naming(android_apps: Vec<[u8; 32]>) -> PasskeyStrategy {
+    PasskeyStrategy::new(PasskeyConfig {
+        rp_id: "gumba.se".into(),
+        rp_name: None,
+        origins: vec![url(APP)],
+        android_apps,
+        timeout: None,
+    })
+    .unwrap()
+}
+
+/// Asserts from an app on a phone. An app is no browser, so none of a browser's checks of the
+/// origin stand before the authenticator.
+fn assert_in_app(
+    authenticator: &mut SoftPasskey,
+    mut options: RequestChallengeResponse,
+    origin: &str,
+    passkey: &Passkey,
+    user_id: Uuid,
+) -> PublicKeyCredential {
+    options.public_key.allow_credentials = vec![AllowCredentials {
+        type_: "public-key".into(),
+        id: passkey.cred_id().clone(),
+        transports: None,
+    }];
+    let mut assertion =
+        AuthenticatorBackend::perform_auth(authenticator, url(origin), options.public_key, 60_000)
+            .unwrap();
+    assertion.response.user_handle = Some(user_id.as_bytes().to_vec());
+    assertion
+}
+
+#[test]
+fn an_android_app_is_accepted_by_the_key_it_is_signed_with() {
+    assert_eq!(android_app_origin(&CERTIFICATE).as_str(), ANDROID);
+    let strategy = strategy_naming(vec![CERTIFICATE]);
+    assert_eq!(strategy.origins(), [url(APP), url(ANDROID)]);
+    let user = user();
+    let mut authenticator = SoftPasskey::new(true);
+
+    let (mut options, state) = strategy.start_registration(user, &[]).unwrap();
+    options
+        .public_key
+        .authenticator_selection
+        .as_mut()
+        .unwrap()
+        .require_resident_key = false;
+    let credential = AuthenticatorBackend::perform_register(
+        &mut authenticator,
+        url(ANDROID),
+        options.public_key,
+        60_000,
+    )
+    .unwrap();
+    let registered = strategy.finish_registration(&credential, state).unwrap();
+    assert_eq!(registered.origin, url(ANDROID));
+    let mut passkey = registered.passkey;
+
+    let (options, state) = strategy.start_discoverable_authentication(false).unwrap();
+    let assertion = assert_in_app(&mut authenticator, options, ANDROID, &passkey, user.id);
+    let login = strategy
+        .finish_discoverable_authentication(&assertion, state, user.id, &passkey)
+        .unwrap();
+    assert_eq!(login.origin, url(ANDROID));
+    passkey.update_credential(&login.result);
+
+    let known = std::slice::from_ref(&passkey);
+    let (options, state) = strategy.start_authentication(known).unwrap();
+    let assertion = assert_in_app(&mut authenticator, options, ANDROID, &passkey, user.id);
+    let step_up = strategy
+        .finish_authentication(&assertion, state, known)
+        .unwrap();
+    assert_eq!(step_up.origin, url(ANDROID));
+}
+
+#[test]
+fn an_android_app_that_is_not_named_is_refused() {
+    let refused = |strategy: &PasskeyStrategy, origin: &str| {
+        let user = user();
+        let mut authenticator = SoftPasskey::new(true);
+        let passkey = register(strategy, &mut authenticator, user);
+        let (options, state) = strategy.start_discoverable_authentication(false).unwrap();
+        let assertion = assert_in_app(&mut authenticator, options, origin, &passkey, user.id);
+        matches!(
+            strategy.finish_discoverable_authentication(&assertion, state, user.id, &passkey),
+            Err(Error::OriginNotAccepted)
+        )
+    };
+
+    assert!(
+        refused(&strategy_naming(Vec::new()), ANDROID),
+        "no app is named"
+    );
+    let named = strategy_naming(vec![CERTIFICATE]);
+    let mut neighbour = CERTIFICATE;
+    neighbour[31] ^= 1;
+    for stray in [
+        android_app_origin(&neighbour).as_str(),
+        &ANDROID.to_ascii_lowercase(),
+        &format!("{ANDROID}="),
+        &ANDROID[..ANDROID.len() - 1],
+        &ANDROID.replace("key-hash", "key-hash-sha256"),
+    ] {
+        assert!(refused(&named, stray), "{stray} was accepted");
     }
 }
 

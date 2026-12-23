@@ -42,7 +42,7 @@ default = ["bankid", "passkey"]
 # BankID authentication and signing over the RP API v6.0.
 bankid = ["dep:bankid", "dep:base64", "dep:chrono", "dep:hmac", "dep:serde", "dep:sha2", "dep:thiserror"]
 # Passkey registration and authentication over WebAuthn.
-passkey = ["dep:serde", "dep:serde_json", "dep:thiserror", "dep:webauthn-rs", "dep:webauthn-rs-proto"]
+passkey = ["dep:base64", "dep:serde", "dep:serde_json", "dep:thiserror", "dep:webauthn-rs", "dep:webauthn-rs-proto"]
 # The SessionBackend trait and its in-memory backend.
 session = ["dep:async-trait", "dep:chrono", "dep:nova", "dep:serde", "dep:thiserror", "dep:uuid"]
 # The Redis session backend, and the Redis stores for BankID orders and magic links.

@@ -7,10 +7,11 @@
 //!
 //! Every credential is registered as discoverable with user verification required, and every
 //! assertion must carry user verification. Origins are matched exactly: no subdomain or any-port
-//! matching.
+//! matching. An Android app is matched by the key it is signed with, and only when it is named.
 
 use std::time::Duration;
 
+use base64::{prelude::BASE64_URL_SAFE_NO_PAD, Engine};
 use serde::Deserialize;
 pub use webauthn_rs::prelude::{
     AuthenticationResult, CreationChallengeResponse, CredentialID, DiscoverableAuthentication,
@@ -32,9 +33,22 @@ pub struct PasskeyConfig {
     /// Every origin a client may make a ceremony from. Each must be `https` (or `http` on
     /// `localhost`), with a host that is the RP ID or a subdomain of it.
     pub origins: Vec<Url>,
+    /// Every Android app that may make a ceremony, each by the SHA-256 digest of the certificate it
+    /// is signed with. Such an app states [`android_app_origin`] and no web origin. `origins` takes
+    /// none of these.
+    pub android_apps: Vec<[u8; 32]>,
     /// How long the client and the authenticator have to complete a ceremony. Defaults to
     /// webauthn-rs's five minutes.
     pub timeout: Option<Duration>,
+}
+
+/// The origin Android's Credential Manager states for an app: `android:apk-key-hash:` and the
+/// SHA-256 digest of its signing certificate, in base64url without padding
+/// (https://developer.android.com/identity/passkeys/create-passkeys, retrieved 2026-12-23).
+pub fn android_app_origin(certificate: &[u8; 32]) -> Url {
+    let digest = BASE64_URL_SAFE_NO_PAD.encode(certificate);
+    Url::parse(&format!("android:apk-key-hash:{digest}"))
+        .expect("a scheme and characters a path takes as they are")
 }
 
 /// The account a passkey is registered for. `id` becomes the credential's user handle, which a
@@ -152,7 +166,8 @@ impl PasskeyStrategy {
         let PasskeyConfig {
             rp_id,
             rp_name,
-            origins,
+            mut origins,
+            android_apps,
             timeout,
         } = config;
 
@@ -160,11 +175,12 @@ impl PasskeyStrategy {
         for origin in &origins {
             check_origin(&rp_id, origin)?;
         }
+        let apps: Vec<Url> = android_apps.iter().map(android_app_origin).collect();
 
         let mut builder = WebauthnBuilder::new(&rp_id, first)?
             .allow_subdomains(false)
             .allow_any_port(false);
-        for origin in rest {
+        for origin in rest.iter().chain(&apps) {
             builder = builder.append_allowed_origin(origin);
         }
         if let Some(rp_name) = rp_name.as_deref() {
@@ -174,6 +190,7 @@ impl PasskeyStrategy {
             builder = builder.timeout(timeout);
         }
         let webauthn = builder.build()?;
+        origins.extend(apps);
 
         Ok(Self {
             webauthn,
@@ -186,6 +203,7 @@ impl PasskeyStrategy {
         &self.rp_id
     }
 
+    /// Every accepted origin, the web's first and then the Android apps'.
     pub fn origins(&self) -> &[Url] {
         &self.origins
     }
@@ -352,7 +370,10 @@ impl PasskeyStrategy {
             serde_json::from_slice(client_data_json).map_err(|_| Error::MalformedClientData)?;
         self.origins
             .iter()
-            .find(|accepted| accepted.origin() == client_data.origin.origin())
+            .find(|accepted| {
+                // `Url::origin` of an app's is opaque, which equals nothing, itself included.
+                **accepted == client_data.origin || accepted.origin() == client_data.origin.origin()
+            })
             .cloned()
             .ok_or(Error::OriginNotAccepted)
     }
@@ -405,6 +426,7 @@ mod tests {
                 .iter()
                 .map(|origin| Url::parse(origin).unwrap())
                 .collect(),
+            android_apps: Vec::new(),
             timeout: None,
         }
     }
@@ -426,6 +448,7 @@ mod tests {
             "http://app.gumba.se",
             "https://app.gumba.se/login",
             "https://user@app.gumba.se",
+            "android:apk-key-hash:FG3pg8VzBlDY7rmVLzT8ZBagg0LmHb6oigSWsj_PROU",
         ] {
             let result = PasskeyStrategy::new(config(&["https://app.gumba.se", origin]));
             assert!(
@@ -445,6 +468,7 @@ mod tests {
             rp_id: "localhost".into(),
             rp_name: None,
             origins: vec![Url::parse("http://localhost:8080").unwrap()],
+            android_apps: Vec::new(),
             timeout: None,
         };
         PasskeyStrategy::new(localhost).unwrap();
