@@ -3,6 +3,12 @@
 //! Ceremony state is authoritative, server-side, short-lived, and consumed exactly once. The
 //! browser receives only a random bearer token that selects that state.
 
+#[cfg(feature = "fdb")]
+pub mod fdb;
+
+#[cfg(feature = "fdb")]
+pub use fdb::{FdbPasskeyError, FdbPasskeys};
+
 use std::{
     collections::HashMap,
     fmt,

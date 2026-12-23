@@ -5,6 +5,8 @@
 //! the browser carries only a random selector.
 
 mod app;
+#[cfg(feature = "fdb")]
+pub mod fdb;
 mod flow;
 mod identity;
 mod oauth;
@@ -18,6 +20,8 @@ use secrecy::{ExposeSecret, SecretString};
 use serde::{de::DeserializeOwned, Deserialize, Deserializer, Serialize};
 
 pub use app::{GitHubApp, GitHubAppConfig, MembershipState, TeamMembership, TeamRole};
+#[cfg(feature = "fdb")]
+pub use fdb::{FdbGitHubIdentities, FdbLoginFlowError, FdbLoginFlows};
 pub use flow::{
     LoginFlowStore, MemoryLoginFlowError, MemoryLoginFlowStore, NewLoginFlow, StoredLoginFlow,
 };

@@ -978,6 +978,22 @@ children (
                 title "FDB PasskeyStore, CeremonyStore, LoginFlowStore, and GitHubIdentityStore"
                 kind @feat
                 deps (fdb.subspace)
+                sealed true
+                log (
+                    {
+                        at 2026-12-23T22:33:00.131344Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+
+                    {
+                        at 2026-12-23T22:35:13.722825Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Doing → Done (nplan complete)"
+                    }
+                )
             }
 
             {

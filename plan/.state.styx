@@ -176,6 +176,7 @@ assertions (
     {id fdb.subspace, kind @complete, author "brendan@necessary.nu", at 2026-12-23T22:24:16.937993Z}
     {id fdb.sessions, kind @complete, author "brendan@necessary.nu", at 2026-12-23T22:28:28.774155Z}
     {id fdb.users-and-passwords, kind @complete, author "brendan@necessary.nu", at 2026-12-23T22:30:29.987377Z}
+    {id fdb.passkey-and-oauth, kind @complete, author "brendan@necessary.nu", at 2026-12-23T22:35:13.722825Z}
 )
 
 impl_evidence (

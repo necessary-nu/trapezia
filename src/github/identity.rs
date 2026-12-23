@@ -73,6 +73,10 @@ pub enum IdentityError {
     #[cfg(feature = "postgres")]
     #[error("pgorm error")]
     Pgorm(#[from] pgorm::Error),
+
+    #[cfg(feature = "fdb")]
+    #[error("FoundationDB error: {0}")]
+    Fdb(#[from] crate::fdb::FdbError),
 }
 
 #[cfg(feature = "postgres")]
